@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: localworks-wce
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm run check
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_PATH
+        value: /tmp/localworks.sqlite
+      - key: PUBLIC_ORIGIN
+        value: https://localworks-wce.onrender.com

@@ -1,0 +1,158 @@
+/* Optional leak location guide */
+dialog.tap-picker {
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  max-width: 100%;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 20px 24px 24px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.tap-picker::backdrop { background: var(--shade) }
+.tap-picker .tap-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -8px 8px 0;
+}
+.tap-picker h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.25rem, 5.75vw, 1.5rem);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.tap-picker button {
+  min-height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  transition: transform 120ms, background-color 120ms;
+}
+.tap-picker .tap-close {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+  width: 44px;
+}
+.tap-picker .tap-figure {
+  position:relative;
+  width:min(100%, 310px, 43dvh);
+  aspect-ratio:88 / 69;
+  margin:0 auto 16px;
+  background:var(--soft);
+  border-radius:16px;
+}
+.tap-picker .tap-figure img { width:100%; height:100%; object-fit:contain; }
+.tap-picker:has(#tap-spout:checked) .tap-figure { --x:27.18%; --y:49.77%; }
+.tap-picker:has(#tap-handle:checked) .tap-figure { --x:66.13%; --y:59.36%; }
+.tap-picker:has(#tap-base:checked) .tap-figure { --x:59.12%; --y:89.09%; }
+.tap-picker:has(input:checked:not(#tap-unsure)) .tap-figure::after {
+  content:"";
+  position:absolute;
+  width:18px;
+  height:18px;
+  left:var(--x);
+  top:var(--y);
+  transform:translate(-50%,-50%);
+  border:3px solid var(--white);
+  border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 2px var(--accent);
+}
+.tap-picker label {
+  cursor:pointer;
+  touch-action:manipulation;
+  display:flex;
+  align-items:center;
+  font-weight:600;
+}
+.tap-picker .tap-choices {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 44%)), 1fr));
+}
+.tap-picker .tap-choices label {
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 48px;
+  border: 1px solid var(--field);
+  border-radius: 12px;
+  line-height: 1.35;
+  transition: border-color 120ms;
+}
+.tap-picker .tap-choices label:has(:checked) {
+  background: var(--soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+.tap-picker .tap-choices input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.tap-picker .tap-choices label:has(:focus-visible),
+.tap-picker button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.tap-picker .tap-preview { margin-block: 16px }
+.tap-picker .tap-preview p {
+  color: var(--muted);
+  margin: 0;
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+.tap-picker:has(:checked) .tap-preview p:first-child { color: var(--ink) }
+.tap-picker .tap-preview .tap-warning { margin-top: 4px; font-size: .875rem }
+.tap-picker :is(.tap-add, .tap-edit) {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  font-weight: 650;
+}
+.tap-picker .tap-add { background: var(--accent); color: var(--white); border-radius: 11px }
+.tap-picker .tap-add:disabled {
+  background: var(--paper);
+  color: var(--muted);
+  cursor: default;
+}
+.tap-picker .tap-edit { margin-top: 4px; text-decoration: underline }
+@media (hover: hover) {
+  .tap-picker .tap-close:hover { background: var(--paper) }
+  .tap-picker label:hover { color: var(--accent) }
+  .tap-picker .tap-add:enabled:hover { background: var(--deep) }
+}
+@media (max-width: 500px) {
+  dialog.tap-picker {
+    margin: auto auto 0;
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.tap-picker[open] { animation: tap-open 200ms cubic-bezier(.2,.75,.3,1) }
+  .tap-picker button:enabled:active { transform: scale(.98) }
+}
+@keyframes tap-open {
+  from { transform: translateY(18px); opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tap-picker *, .tap-picker *::after { transition: none }
+  .tap-picker button:enabled:active { transform: none }
+}

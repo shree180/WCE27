@@ -1,0 +1,262 @@
+/* One search, three illustrated trades and a kitchen you can explore. */
+body:has(.home-intro) .mast .mode-switch { padding-inline:22px }
+.home-intro { background:var(--hero); color:var(--ink) }
+.home-intro .resume { min-height:52px; margin:0; background:var(--soft); color:var(--ink); border:0; border-radius:14px; padding:12px 20px }
+.home-intro .resume span { min-width:0 }
+.intro-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 10px; margin-block:-10px; min-height:44px }
+.intro-meta .motion-switch { width:auto; gap:6px; color:var(--muted); padding:0 8px; border-radius:10px; font-size:.84rem }
+.intro-meta .motion-switch svg { width:15px }
+.intro-meta .motion-switch:hover { background:var(--soft) }
+.intro-grid {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto;
+  column-gap:clamp(24px,5vw,88px); padding:clamp(24px,3.2vw,50px) 0 clamp(96px,8vw,134px);
+}
+.intro-copy { align-self:end; container-type:inline-size }
+.home-intro .location { cursor:default; min-height:24px; color:var(--intro-ink); font-size:1rem; font-weight:560 }
+.home-intro .location:hover { text-decoration:none }
+.location.inline-icon .icon:first-child { color:var(--accent) }
+#repair-title {
+  font-size:min(20cqi,clamp(2.7rem,6.48vw,5.9rem)); line-height:1.03; letter-spacing:-.049em;
+  font-weight:775; margin:18px 0 24px;
+}
+.word-roll { position:relative; display:block; color:var(--accent); padding-bottom:.18em; margin-bottom:-.18em; overflow:clip }
+.word-roll b { display:block; font-weight:inherit; width:fit-content }
+.word-roll b+b { position:absolute; inset:0 auto auto 0; opacity:0 }
+@media(prefers-reduced-motion:no-preference) {
+  .home-intro:not(.motion-off) .word-roll b { animation:cycle-word 8.4s cubic-bezier(.23,.82,.31,1) infinite }
+  .home-intro:not(.motion-off) .word-roll b:nth-child(2) { animation-delay:-5.6s }
+  .home-intro:not(.motion-off) .word-roll b:nth-child(3) { animation-delay:-2.8s }
+}
+@keyframes cycle-word {
+  0%,29% { transform:none; opacity:1 }
+  33.333%,60% { transform:translateY(-90%); opacity:0 }
+  62%,95.667% { transform:translateY(90%); opacity:0 }
+  100% { transform:none; opacity:1 }
+}
+.intro-copy>p { font-size:clamp(1.04rem,1.44vw,1.23rem); color:var(--intro-ink); max-width:45ch; line-height:1.5; text-wrap:balance }
+.intro-search { width:100%; max-width:580px; align-self:start; margin-top:30px }
+.home-intro #find { color:var(--ink); text-align:left }
+.search { box-shadow:var(--search-shadow); padding:7px 7px 7px 23px; min-height:68px; gap:12px; border:0; border-radius:50px }
+.search:focus-within { outline:3px solid var(--accent); outline-offset:4px }
+.search .btn { background:var(--accent); color:var(--white); min-height:54px; padding-inline:23px; gap:10px; border-radius:40px }
+.search .btn:hover { background:var(--deep) }
+.search :is(.btn,.clear):focus-visible { outline:2px solid var(--ink); outline-offset:1px }
+.search .clear { border-radius:50% }
+.search .clear:hover { color:var(--ink); background:var(--quiet) }
+#results { border-radius:18px; box-shadow:var(--sheet-shadow) }
+.trust { gap:7px; color:var(--intro-ink); font-size:.94rem; margin-top:16px }
+.trust svg { color:var(--accent) }
+.workroom { position:relative; width:100%; grid-column:2; grid-row:1/3; align-self:center; justify-self:center; isolation:isolate }
+.workroom>img { width:100%; height:auto; aspect-ratio:5/4; object-fit:contain }
+.repair-point { position:absolute; display:grid; place-items:center; width:46px; height:46px; translate:-50% -50%; border-radius:50% }
+.repair-point svg { width:30px; height:30px; padding:5px; background:var(--white); border-radius:50%; stroke-width:2.35; color:var(--ink);
+  box-shadow:var(--point-shadow); transition:background .15s,transform .2s }
+.repair-point span { pointer-events:none; position:absolute; top:calc(100% + 4px); display:none; border-radius:9px;
+  color:var(--white); background:var(--ink); font-size:.9rem; line-height:1.35; white-space:nowrap; font-weight:600; padding:8px 12px }
+.repair-point:is(:hover,:focus-visible) { z-index:1 }
+.repair-point:focus-visible { outline:3px solid var(--white); outline-offset:0; box-shadow:0 0 0 6px var(--ink) }
+.repair-point:is(:hover,:focus-visible) svg { background:var(--soft); transform:scale(1.1) }
+.repair-point:is(:hover,:focus-visible) span { display:block }
+.cupboard { left:23%; top:22% }
+.pendant { left:54%; top:10% }
+.sink { left:69%; top:44% }
+
+.services { position:relative; margin-top:-62px; gap:clamp(12px,1.5vw,24px) }
+.trade-tile {
+  display:flex; align-items:center; gap:clamp(8px,1.15vw,18px); text-align:left; padding:18px clamp(15px,1.5vw,26px) 18px 14px;
+  background:var(--white); box-shadow:var(--tile-shadow); border-radius:22px; min-width:0; isolation:isolate;
+}
+.trade-tile img {
+  width:clamp(72px,7.9vw,116px); height:auto; mix-blend-mode:multiply; filter:brightness(1.14);
+  mask-image:radial-gradient(ellipse,black 62%,transparent 75%); transition:transform .28s cubic-bezier(.2,.9,.2,1)
+}
+.trade-name { display:grid; min-width:0; overflow-wrap:anywhere; gap:4px; font:780 clamp(1.2rem,1.75vw,1.56rem)/1.25 var(--display); letter-spacing:-.04em }
+.trade-name small { font:470 .94rem/1.4 var(--face); letter-spacing:normal; color:var(--muted) }
+.tile-arrow { display:grid; place-items:center; width:36px; height:36px; color:var(--accent); background:var(--soft); border-radius:50%; margin-left:auto; flex:none; transition:background .15s }
+.trade-tile:focus-visible .tile-arrow { color:var(--white); background:var(--accent) }
+@media(hover:hover) {
+  .trade-tile:hover .tile-arrow { color:var(--white); background:var(--accent) }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .trade-tile:is(:hover,:focus-visible) img { transform:translateY(-3px) rotate(-5deg) scale(1.045) }
+}
+.services[aria-busy=true] button { cursor:progress }
+.trade-tile[aria-busy=true] .trade-name small { color:var(--accent); font-weight:620 }
+@media (hover:none) { .repair-point:hover:not(:focus-visible) span { display:none } }
+
+/* The same 15 catalogue destinations repeat without a gap. */
+.repairs { padding-block:clamp(36px,4vw,64px) clamp(50px,6vw,96px) }
+.repairs-heading { display:flex; gap:12px; align-items:center; padding-bottom:13px }
+.repairs-heading h2 { font-size:clamp(1.3rem,2.05vw,1.85rem); font-weight:760; letter-spacing:-.04em }
+.repairs-heading .text-link { margin-left:auto; gap:0 }
+.repairs-heading .text-link span { white-space:pre }
+.repairs-heading .text-link svg { margin-left:8px }
+.motion-switch { width:44px; height:44px; color:var(--muted); border-radius:50% }
+.motion-switch:hover { background:var(--quiet) }
+.motion-switch svg { stroke-width:2.4 }
+:not(.motion-off):is(.home-intro,.repairs) .motion-switch svg+svg,.motion-off .motion-switch svg:first-child { display:none }
+.repair-rail { overflow:hidden; max-width:1560px; margin:auto; padding-block:7px;
+  mask-image:linear-gradient(90deg,transparent,black 5%,black 95%,transparent) }
+.repair-track,.repair-group { width:max-content; display:flex; gap:0 }
+.repair-group { flex:none; column-gap:12px; padding:0 12px 0 0 }
+.repair-group a {
+  display:inline-flex; align-items:center; gap:9px; border:1px solid var(--line); border-radius:40px;
+  min-height:52px; padding:11px 20px; font-weight:540; font-size:1rem; white-space:nowrap;
+}
+.repair-group svg { color:var(--accent) }
+.repair-group a:is(:hover,:focus-visible) { color:var(--ink); background:var(--soft); border-color:var(--accent) }
+@keyframes repair-travel { to { transform:translateX(-50%) } }
+@media(prefers-reduced-motion:no-preference) {
+  .repair-track { animation:repair-travel 76s linear infinite }
+  .motion-off .repair-track,.repair-rail:active .repair-track,.repair-rail.pointing .repair-track { animation-play-state:paused }
+  .repair-rail.using-keys { mask-image:none; margin-inline:auto; max-width:min(1280px,100% - var(--gutter) * 2); padding:7px }
+  .using-keys .repair-track { animation:none }
+  .using-keys .repair-group[aria-hidden] { display:none }
+  .using-keys .repair-group a { scroll-margin:8px }
+}
+@media(hover:hover) {
+  .repair-rail:hover .repair-track { animation-play-state:paused }
+}
+@media(prefers-reduced-motion:reduce) {
+  .motion-switch,.repair-group[aria-hidden] { display:none }
+  .repair-rail { mask-image:none; width:min(1280px,100% - var(--gutter) * 2); overflow:visible }
+  .repair-track,.repair-group { width:100%; flex-wrap:wrap; gap:10px; padding:0 }
+  .repair-group a { white-space:normal; min-height:44px }
+}
+
+/* The guide uses real booking terms and an explicitly labelled example. */
+.home-feature { display:grid; grid-template-columns:1fr 1fr; gap:clamp(40px,7vw,110px); align-items:center }
+.feature-content h2,.work-invite h2 { font-size:clamp(2rem,3.65vw,3.25rem); line-height:1.1; font-weight:760; letter-spacing:-.043em }
+.feature-content>p,.work-invite p { margin-top:18px; font-size:clamp(1rem,1.25vw,1.16rem); max-width:47ch; line-height:1.55 }
+.feature-content .text-link { margin-top:18px; font-size:1.04rem }
+.hiring { padding-bottom:clamp(58px,7vw,112px) }
+.hiring-photo { height:100%; min-height:320px; position:relative }
+.hiring-photo img { width:100%; height:100%; position:absolute; inset:0; object-position:45% center; border-radius:26px }
+.hire-choice { display:flex; gap:15px; align-items:flex-start; margin-top:26px }
+.hire-choice h3 { font-size:1.19rem; letter-spacing:-.026em }
+.hire-choice svg { color:var(--accent) }
+.hire-choice p { margin-top:6px; max-width:44ch }
+.quote-band { background:var(--quiet); padding-block:clamp(56px,6.7vw,106px) }
+.quote-band .home-feature { max-width:1110px }
+.estimate-example {
+  font-variant-numeric:tabular-nums; background:var(--white); border-top:4px solid var(--accent); padding:clamp(18px,3.25vw,36px);
+  border-radius:6px 6px 0 0; box-shadow:var(--surface-shadow); position:relative;
+}
+.estimate-example:after { content:""; position:absolute; inset:auto 0 -8px; height:9px;
+  background:linear-gradient(135deg,var(--white) 48%,transparent 50%) 0 0/16px 10px,linear-gradient(-135deg,var(--white) 48%,transparent 50%) 0 0/16px 10px }
+.estimate-head,.estimate-example p { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+.estimate-head strong { font:750 1.25rem var(--display); letter-spacing:-.035em }
+.estimate-head span,.estimate-example thead { color:var(--muted); font-size:.93rem }
+.estimate-head span,.estimate-example p strong { margin-left:auto }
+.estimate-example table { width:100%; border-collapse:collapse; margin:20px 0; text-align:right }
+.estimate-example :is(td,th) { padding:8px }
+.estimate-example th { font-weight:500 }
+.estimate-example tr>:first-child { text-align:left }
+.estimate-example tbody tr:last-child { background:var(--change); font-weight:650 }
+.estimate-example tfoot { border-top:1px dashed var(--field) }
+.estimate-example tfoot :is(th,td) { font-size:1.2em; font-weight:750; padding-top:15px }
+.estimate-example tfoot td:last-child { color:var(--ink) }
+.estimate-example :is(th,td) { overflow-wrap:anywhere }
+.estimate-example p { border-top:1px solid var(--line); padding-top:16px }
+.estimate-example p strong { color:var(--ink) }
+.answers { padding-block:clamp(56px,7vw,112px); grid-template-columns:2fr 3fr; align-items:start }
+.answers details { border-bottom:1px solid var(--line) }
+.answers summary { display:flex; justify-content:space-between; align-items:center; gap:20px; list-style:none;
+  min-height:64px; padding:15px 0; font-size:clamp(1.04rem,1.32vw,1.22rem); letter-spacing:-.02em; font-weight:630 }
+.answers summary::-webkit-details-marker { display:none }
+.answers summary svg { transition:transform .16s; margin-right:5px }
+.answers details[open] svg { transform:rotate(45deg) }
+.answers details p { padding-bottom:24px; max-width:56ch; line-height:1.6 }
+.work-invite { display:flex; align-items:center; justify-content:space-between; gap:24px; color:var(--white); background:var(--offer);
+  border-radius:24px; padding:clamp(28px,4vw,62px) }
+.work-invite h2 { font-size:clamp(1.8rem,3vw,2.75rem) }
+.work-invite p { color:var(--offer-muted); max-width:unset; margin-top:10px }
+.work-invite .btn { border-radius:32px; color:var(--offer); background:var(--offer-accent); flex:none; padding:15px 22px }
+.work-invite .btn:hover { background:var(--white) }
+.work-invite .btn:focus-visible { outline-color:var(--offer-accent) }
+.back-search { margin:32px auto; display:flex }
+.back-search svg { transform:rotate(-90deg) }
+
+@media(max-width:1050px) {
+  .trade-tile { position:relative; padding:12px; gap:10px }
+  .trade-name small { font-size:.87rem }
+  .tile-arrow { display:none }
+  .intro-grid { padding-top:26px; column-gap:24px }
+  .intro-search { margin-top:22px }
+  .search { padding:5px 5px 5px 15px; min-height:58px; gap:9px }
+  .search .btn { min-height:48px; padding-inline:16px }
+  .trust { font-size:.85rem }
+}
+@media(max-width:900px) {
+  .search .btn { width:48px; padding:0 }
+  .search .btn span { display:none }
+  .services { margin-top:-48px }
+  .intro-grid { padding-bottom:82px }
+  .trade-name { font-size:1.11rem }
+  .trade-tile img { width:60px }
+}
+@media(max-width:760px) {
+  body:has(.home-intro) .mast .mode-switch { padding-inline:15px }
+  .home-feature { grid-template-columns:100%; gap:28px }
+  .feature-content h2 br { display:none }
+  .feature-content h2 { font-size:clamp(1.88rem,7.8vw,2.6rem) }
+  .hiring-photo { min-height:0; aspect-ratio:2; height:auto }
+  .hiring-photo img { border-radius:18px }
+  .hire-choice { margin-top:21px; gap:12px }
+  .feature-content>p { margin-top:12px }
+  .feature-content .text-link { margin-top:10px }
+  .work-invite { flex-direction:column; align-items:flex-start; padding:25px; border-radius:18px }
+  .work-invite .btn { padding:12px 18px }
+  .answers { gap:16px }
+  .estimate-head strong { font-size:1.06rem }
+  .estimate-head span,.estimate-example thead { font-size:.84rem }
+  .estimate-example :is(th,td) { padding:6px }
+  .estimate-example p { font-size:.92rem }
+  .answers summary { min-height:56px }
+  .repairs-heading { gap:2px; padding-bottom:8px; flex-wrap:wrap }
+  .repairs-heading .text-link { font-size:.91rem }
+  .repairs-heading .text-link span { display:none }
+  .repairs { padding-block:24px 42px }
+  .repair-group { column-gap:9px; padding-right:9px }
+  .repair-group a { min-height:46px; font-size:.93rem; padding:10px 14px }
+  .services { grid-template-columns:1fr; max-width:560px; margin-top:-34px; gap:10px }
+  .trade-tile { flex-direction:row; gap:16px; border-radius:18px; padding:10px 15px }
+  .trade-tile img { width:clamp(60px,18vw,86px) }
+  .trade-name { font-size:1.22rem }
+  .tile-arrow { display:grid; width:32px; height:32px }
+  .intro-grid { padding-block:16px 66px }
+  .intro-copy>p { font-size:1rem }
+}
+@media(max-width:680px) {
+  .intro-grid { grid-template-columns:100%; grid-template-rows:auto; padding-top:10px; padding-bottom:60px }
+  .intro-copy,.intro-search { max-width:500px; width:100%; margin-inline:auto }
+  .intro-copy>p { font-size:1rem; max-width:39ch; text-wrap:pretty }
+  .home-intro .location { font-size:.93rem }
+  #repair-title { margin:10px 0 14px; font-size:min(20cqi,clamp(2.7rem,13.4vw,4rem)) }
+  .intro-search { margin-top:20px }
+  .workroom { grid-area:auto; margin-top:20px; width:min(80%,310px) }
+  .repair-point svg { width:25px;height:25px; padding:4px }
+  .trust { margin-top:12px; gap:6px; font-size:.84rem }
+  .cupboard span { left:-14px }
+  .sink span { right:0 }
+  .intro-search { z-index:2 }
+  .home-intro:has(.resume) .workroom { display:none }
+  .home-intro .resume { margin:0 0 12px; font-size:.91rem }
+}
+@media(max-width:385px) {
+  .trust { font-size:.76rem }
+  .trade-tile { gap:11px; padding-inline:12px }
+  .trade-name small { font-size:.8rem }
+  .repairs-heading h2 { font-size:1.14rem }
+  .estimate-example { font-size:.9rem; padding-inline:13px }
+  .estimate-head { gap:5px }
+}
+@media(max-height:650px) and (max-width:680px) {
+  .workroom { width:54%; margin-top:14px }
+  .intro-grid { padding-bottom:52px }
+}
+@media(forced-colors:active){
+  .repair-point svg,.trade-tile,.search { border:2px solid ButtonText }
+  .search:focus-within,.repair-point:focus-visible { outline-color:Highlight }
+  .repair-group a { border:1px solid LinkText }
+}

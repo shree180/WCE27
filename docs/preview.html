@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalWorks · Screen gallery</title>
+<style>
+@font-face{font-family:DM;src:url(../public/assets/dm-sans.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:white;font:16px/1.5 DM,system-ui,sans-serif;color:#102342}
+header{background:#f3f7fe;padding-block:32px}
+.wrap,main{width:min(1360px,92vw);margin:auto}
+h1,h2,p{margin:0}
+h1,h2{letter-spacing:-.04em;line-height:1.16}
+h1{font-size:clamp(2rem,5vw,3.4rem)}
+h2{font-size:clamp(1.6rem,3vw,2.2rem)}
+h1 span,a{color:#174ecd}
+p{margin:10px 0 18px;color:#4a5c76}
+nav,header div div{display:flex;gap:4px 22px;flex-wrap:wrap}
+nav{padding-top:18px}
+a,summary{font-weight:620;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+:focus-visible{outline:3px solid #1351c5;outline-offset:3px}
+section{border-bottom:1px solid #dce4f2;padding:32px 0}
+figure{margin:0;display:grid;gap:20px;align-items:start;grid-template-columns:minmax(0,3fr) minmax(260px,1fr)}
+figure a,details a{display:grid;gap:10px;text-decoration:none}
+figure a:hover span,details a:hover span{text-decoration:underline}
+img{display:block;width:100%;border:1px solid #dce4f2;border-radius:14px}
+#home figure img{max-height:820px;object-fit:cover;object-position:center top}
+.mobile{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:38px 20px}
+.mobile img{max-height:680px;object-fit:cover;object-position:top}
+summary{cursor:pointer;color:#174ecd;margin-top:12px}
+summary:before{content:"+";margin-right:10px}
+details[open] summary:before{content:"−"}
+details a{max-width:320px}
+@media(max-width:740px){figure{grid-template-columns:minmax(0,1fr)}figure>a:nth-child(2){max-width:390px}}
+</style></head>
+<body>
+<header><div class="wrap">
+<h1>LocalWorks <span>screen gallery</span></h1>
+<p>Daylight for customers and Blueprint for worker offers. Open any capture at full size. The photos, ratings and identities in these Chrome tests are fictional fixtures.</p>
+<div><a href="screens/home-motion.webp">Watch the homepage</a><a href="screens/receipt.pdf">Print a sample receipt</a><a href="../DESIGN.md">Design guide</a></div>
+</div></header>
+<main>
+<nav aria-label="Screens"><a href="#home">Customer home</a>
+<a href="#request">Request a visit</a>
+<a href="#returning">Choose a worker</a>
+<a href="#offer">Worker home</a>
+<a href="#invitation">Review an offer</a>
+<a href="#bids">Compare bids</a>
+<a href="#revision">Review a price change</a>
+<a href="#receipt">Work receipt</a><a href="#more">More screens</a></nav>
+<section id="home">
+<h2>Customer home</h2><p>Search by task, explore the kitchen or choose a trade.</p>
+<figure><a href="screens/home-1440.png"><img loading="eager" src="screens/home-1440.png" alt="Customer home at 1440 px"><span>Customer home at 1440 px</span></a><a href="screens/home-390.png"><img loading="eager" src="screens/home-390.png" alt="Customer home at 390 px"><span>Customer home at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/home-320.png"><img loading="eager" src="screens/home-320.png" alt="Customer home at 320 px"><span>Customer home at 320 px</span></a></details>
+</section>
+<section id="request">
+<h2>Request a visit</h2><p>Pick a day and time. The visit costs ₹0.</p>
+<figure><a href="screens/request-1440.png"><img loading="lazy" src="screens/request-1440.png" alt="Request a visit at 1440 px"><span>Request a visit at 1440 px</span></a><a href="screens/request-390.png"><img loading="lazy" src="screens/request-390.png" alt="Request a visit at 390 px"><span>Request a visit at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/request-320.png"><img loading="lazy" src="screens/request-320.png" alt="Request a visit at 320 px"><span>Request a visit at 320 px</span></a></details>
+</section>
+<section id="returning">
+<h2>Choose a worker</h2><p>Open a profile, hire directly or invite bids.</p>
+<figure><a href="screens/returning-1440.png"><img loading="lazy" src="screens/returning-1440.png" alt="Choose a worker at 1440 px"><span>Choose a worker at 1440 px</span></a><a href="screens/returning-390.png"><img loading="lazy" src="screens/returning-390.png" alt="Choose a worker at 390 px"><span>Choose a worker at 390 px</span></a></figure>
+<details><summary>First visit on a small phone · 320 px</summary><a href="screens/directory-320.png"><img loading="lazy" src="screens/directory-320.png" alt="Choose a worker at 320 px"><span>Choose a worker at 320 px</span></a></details>
+</section>
+<section id="offer">
+<h2>Worker home</h2><p>See where, when and why the invitation arrived.</p>
+<figure><a href="screens/offer-1440.png"><img loading="lazy" src="screens/offer-1440.png" alt="Worker home at 1440 px"><span>Worker home at 1440 px</span></a><a href="screens/offer-390.png"><img loading="lazy" src="screens/offer-390.png" alt="Worker home at 390 px"><span>Worker home at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/offer-320.png"><img loading="lazy" src="screens/offer-320.png" alt="Worker home at 320 px"><span>Worker home at 320 px</span></a></details>
+</section>
+<section id="invitation">
+<h2>Review an offer</h2><p>Read the job description before accepting or declining.</p>
+<figure><a href="screens/invitation-1440.png"><img loading="lazy" src="screens/invitation-1440.png" alt="Review an offer at 1440 px"><span>Review an offer at 1440 px</span></a><a href="screens/invitation-390.png"><img loading="lazy" src="screens/invitation-390.png" alt="Review an offer at 390 px"><span>Review an offer at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/invitation-320.png"><img loading="lazy" src="screens/invitation-320.png" alt="Review an offer at 320 px"><span>Review an offer at 320 px</span></a></details>
+</section>
+<section id="bids">
+<h2>Compare bids</h2><p>Compare scope, labour and parts before choosing a bid.</p>
+<figure><a href="screens/bids-1440.png"><img loading="lazy" src="screens/bids-1440.png" alt="Compare bids at 1440 px"><span>Compare bids at 1440 px</span></a><a href="screens/bids-390.png"><img loading="lazy" src="screens/bids-390.png" alt="Compare bids at 390 px"><span>Compare bids at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/bids-320.png"><img loading="lazy" src="screens/bids-320.png" alt="Compare bids at 320 px"><span>Compare bids at 320 px</span></a></details>
+</section>
+<section id="revision">
+<h2>Review a price change</h2><p>The changed line, previous approval, reason and both decisions stay together.</p>
+<figure><a href="screens/revision-1440.png"><img loading="lazy" src="screens/revision-1440.png" alt="Review a price change at 1440 px"><span>Review a price change at 1440 px</span></a><a href="screens/revision-390.png"><img loading="lazy" src="screens/revision-390.png" alt="Review a price change at 390 px"><span>Review a price change at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/revision-320.png"><img loading="lazy" src="screens/revision-320.png" alt="Review a price change at 320 px"><span>Review a price change at 320 px</span></a></details>
+</section>
+<section id="receipt">
+<h2>Work receipt</h2><p>Both participants see the same approved terms and completion record.</p>
+<figure><a href="screens/receipt-1440.png"><img loading="lazy" src="screens/receipt-1440.png" alt="Work receipt at 1440 px"><span>Work receipt at 1440 px</span></a><a href="screens/receipt-390.png"><img loading="lazy" src="screens/receipt-390.png" alt="Work receipt at 390 px"><span>Work receipt at 390 px</span></a></figure>
+<details><summary>Small phone · 320 px</summary><a href="screens/receipt-320.png"><img loading="lazy" src="screens/receipt-320.png" alt="Work receipt at 320 px"><span>Work receipt at 320 px</span></a></details>
+</section>
+<section id="more"><h2>More mobile screens</h2><p>Open a screenshot to inspect the complete view.</p>
+<figure class="mobile"><a href="screens/search-390.png"><img loading="lazy" src="screens/search-390.png" alt="Repair search at 390 px"><span>Repair search at 390 px</span></a>
+<a href="screens/catalogue-390.png"><img loading="lazy" src="screens/catalogue-390.png" alt="Trade catalogue at 390 px"><span>Trade catalogue at 390 px</span></a>
+<a href="screens/tap-390.png"><img loading="lazy" src="screens/tap-390.png" alt="Tap picker at 390 px"><span>Tap picker at 390 px</span></a>
+<a href="screens/login-390.png"><img loading="lazy" src="screens/login-390.png" alt="Sign in at 390 px"><span>Sign in at 390 px</span></a>
+<a href="screens/profile-390.png"><img loading="lazy" src="screens/profile-390.png" alt="Worker profile at 390 px"><span>Worker profile at 390 px</span></a>
+<a href="screens/bid-form-390.png"><img loading="lazy" src="screens/bid-form-390.png" alt="Place a bid at 390 px"><span>Place a bid at 390 px</span></a>
+<a href="screens/declined-390.png"><img loading="lazy" src="screens/declined-390.png" alt="Declined revision at 390 px"><span>Declined revision at 390 px</span></a>
+<a href="screens/paused-390.png"><img loading="lazy" src="screens/paused-390.png" alt="Paused booking at 390 px"><span>Paused booking at 390 px</span></a>
+<a href="screens/empty-390.png"><img loading="lazy" src="screens/empty-390.png" alt="No matching workers at 390 px"><span>No matching workers at 390 px</span></a>
+<a href="screens/cancelled-390.png"><img loading="lazy" src="screens/cancelled-390.png" alt="Cancelled request at 390 px"><span>Cancelled request at 390 px</span></a>
+<a href="screens/history-390.png"><img loading="lazy" src="screens/history-390.png" alt="Booking history at 390 px"><span>Booking history at 390 px</span></a></figure></section>
+</main></body></html>
