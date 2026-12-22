@@ -2,17 +2,21 @@ import {trades,escape as esc} from './catalogue.js';
 import {icon} from './icons.js';
 
 const warning='<p class="error" role="alert" hidden></p>';
-const row=(action,label)=>`<button class="option" data-act="${action}">${label}${icon('chevron-right',17)}</button>`;
+const row=(action,label)=>`<button class="option" data-act="${action}">${label}${icon('next',20)}</button>`;
 const option=(value,label)=>`<option value="${esc(value)}">${esc(label)}</option>`;
+const graphemes=new Intl.Segmenter('en',{granularity:'grapheme'});
+export const initial=name=>[...graphemes.segment(name.trim())][0]?.segment.toLocaleUpperCase()??'';
+// Paint that belongs in the kitchen, and the same one for the same person every time.
+const paints=['#c22b68','#1d6fa5','#1f7a3a','#a8480f','#006b6a','#7a3b8f'];
+const paint=id=>paints[[...String(id)].reduce((sum,c)=>(sum*31+c.codePointAt(0))>>>0,7)%paints.length];
 export function avatar(worker){
-  const initials=worker.name.trim().split(/\s+/u).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase();
-  return `<span class="portrait" aria-hidden="true">${esc(initials)}${worker.photo?`<img width="80" height="80" loading="lazy" alt="" src="${esc(worker.photo)}">`:''}</span>`;
+  return `<span class="portrait" style="--paint:${worker.paint??paint(worker.id)}" aria-hidden="true"><b>${esc(initial(worker.name))}</b>${worker.photo?`<img width="80" height="80" loading="lazy" alt="" src="${esc(worker.photo)}">`:''}</span>`;
 }
 export function auth(ui,role='customer',create=false,after){
   const worker=role==='worker', title=worker?'Worker':'Customer';
   ui.dialog(create?'Create an account':title+' sign in',`
     ${after?'<p>Sign in to save this request and see available workers. Your visit is free.</p>':
-    `<div class="account-types" role="group" aria-label="Account type">
+    `<div class="account-types seg" role="group" aria-label="Account type">
       <button data-role="customer" aria-pressed="${!worker}">Customer</button>
       <button data-role="worker" aria-pressed="${worker}">Worker</button>
     </div>`}
@@ -21,7 +25,7 @@ export function auth(ui,role='customer',create=false,after){
     <label for="email">Email</label><input id="email" type="email" name="email" autocapitalize="none" spellcheck="false" required maxlength="254" autocomplete="username">
     <label for="password">Password</label>
     <div class="reveal-secret"><input id="password" type="password" name="password" required minlength="${create?10:1}" maxlength="128" autocomplete="${create?'new-password':'current-password'}">
-    <button type="button" aria-label="Show password" class="bare" id="show-secret">${icon('eye',19)}</button></div>
+    <button type="button" aria-label="Show password" class="bare" id="show-secret">${icon('eye',22)}</button></div>
     ${create?'<small>At least 10 characters</small>':''}
     ${worker&&create?`<label for="trade">Trade</label>
       <select name="trade" id="trade" required><option value="">Choose your trade</option>${Object.keys(trades).map(t=>option(t,t)).join('')}</select>
@@ -40,7 +44,7 @@ export function auth(ui,role='customer',create=false,after){
     const show=form.elements.password.type==='password';
     form.elements.password.type=show?'text':'password';
     e.currentTarget.setAttribute('aria-label',show?'Hide password':'Show password');
-    e.currentTarget.innerHTML=icon(show?'eye-off':'eye',19);
+    e.currentTarget.innerHTML=icon(show?'eyeOff':'eye',22);
   };
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -62,7 +66,7 @@ export function profile(ui){
   const actor=ui.state.actor,worker=actor.role==='worker';
   ui.dialog(actor.name,`<p>${worker?'Worker':'Customer'} in Shivaji Nagar</p>
    ${worker?row('edit-profile','Edit worker profile'):''}
-   <a href="#bookings" class="option">${worker?'My work':'My bookings'}${icon('chevron-right',17)}</a>
+   <a href="#bookings" class="option">${worker?'My work':'My bookings'}${icon('next',20)}</a>
    ${row('help','Booking help')}${row('logout','Sign out')}`);
 }
 async function crop(file){

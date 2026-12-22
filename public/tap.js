@@ -45,9 +45,9 @@ export function openTap(note, trigger) {
   dialog.setAttribute('aria-labelledby', 'tap-heading')
   const options = Object.entries(choices)
   dialog.innerHTML = `
-    <div class="tap-heading">
+    <div class="tap-heading dialog-head">
       <h2 id="tap-heading">Where is it leaking?</h2>
-      <button type="button" class="tap-close" aria-label="Close" autofocus>${icon('x', 20)}</button>
+      <button type="button" class="tap-close close" aria-label="Close" autofocus>${icon('x', 24)}</button>
     </div>
     <div class="tap-figure">${diagram}</div>
     <div class="tap-choices" role="radiogroup" aria-labelledby="tap-heading">
@@ -58,8 +58,8 @@ export function openTap(note, trigger) {
       <p>Choose the part that leaks.</p>
       <p class="tap-warning" hidden></p>
     </div>
-    <button type="button" class="tap-add" disabled>Add to details</button>
-    <button type="button" class="tap-edit" hidden>Edit details</button>`
+    <button type="button" class="tap-add btn full" disabled>Add to details</button>
+    <button type="button" class="tap-edit btn secondary full" hidden>Edit details</button>`
   const close = () => dialog.close()
   const controller = new AbortController()
   const {signal} = controller

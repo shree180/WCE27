@@ -1,6 +1,6 @@
 // One spring for everything that has weight. Damping 1 settles without overshoot; below 1 it bounces.
 // It always starts from the value on screen and keeps its speed, so it can be redirected at any moment.
-export const calm = matchMedia('(prefers-reduced-motion:reduce)');
+export const calm = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)') ?? {matches: true};
 export function spring(update, {value = 0, damping = 1, response = .35} = {}) {
   let x = value, v = 0, target = value, raf = 0, last = 0, done;
   const tick = now => {

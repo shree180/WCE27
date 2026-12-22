@@ -1,9 +1,36 @@
 # Asset credits
 
-- **Type:** [Anek](https://github.com/EkType/Anek) by Ek Type, [SIL Open Font Licence](../public/assets/anek-OFL.txt). Self-hosted as Latin and Devanagari subsets.
-- **Icons:** ten from [Lucide](https://lucide.dev/), kept in [icons.js](../public/icons.js). See the [original](../public/assets/lucide-license.txt) and [current](../public/assets/lucide-current.txt) licences.
-- **Photographs:** Pexels, under the [Pexels licence](https://www.pexels.com/license/): [pipe](https://www.pexels.com/video/close-up-of-plumber-repairing-faucet-9890448/), [kitchen tap](https://www.pexels.com/video/man-fixing-the-faucet-on-the-kitchen-sink-7584858/), [electrical](https://www.pexels.com/photo/an-electrician-using-screwdriver-to-repair-the-ac-power-plugs-and-sockets-5691589/) and [carpentry](https://www.pexels.com/photo/crop-man-installing-metal-hinge-5691498/). They show the trades, not registered workers.
-- **Tap diagram:** drawn as SVG in [tap.js](../public/tap.js) for this project, as is the [mark](../public/mark.svg).
-- **Test fixture:** [the walkthrough](../scripts/browser.cjs) uploads the pipe and kitchen tap photos as worker photos. The names, phone number and ratings in the captures are fictional.
+- **Type:** [Familjen Grotesk](https://github.com/Familjen-Grotesk/Familjen-Grotesk), [SIL Open Font Licence](../public/fonts/familjen-OFL.txt), as Latin, extended Latin and Vietnamese subsets. Devanagari uses [Anek](https://github.com/EkType/Anek) by Ek Type, [SIL Open Font Licence](../public/fonts/anek-OFL.txt).
+- **Kitchen:** modelled in code for this project and rendered with Blender’s path tracer. No stock photo or image generator was used.
+- **Icons, tap diagram and mark:** drawn as SVG for this project in [icons.js](../public/icons.js), [tap.js](../public/tap.js) and [mark.svg](../public/mark.svg).
+- **Test fixture:** [the walkthrough](../scripts/browser.cjs) uploads two kitchen pictures as worker photos. The names, phone number and ratings in the captures are fictional.
 
-The earlier generated kitchen, tap and tool illustrations and the React trade picker were removed.
+## Change the kitchen
+
+Paint, hour, light and what’s broken are settings in [kitchen.py](../scene/kitchen.py). It was rendered with Python 3.13 and Blender 5.3.1:
+
+```bash
+pip install bpy==5.3.1 numpy pillow
+```
+
+Render one picture:
+
+```bash
+python scene/kitchen.py out.png --paint rani --hour 16 --state fixed
+```
+
+Render every picture, then turn them into the web files. Finished renders are skipped, so you can stop and start again:
+
+```bash
+python scene/render_all.py renders
+```
+
+```bash
+python scene/pack.py renders public/img
+```
+
+The last command also prints where each moving part sits. Paste that into [kitchen-map.js](../public/kitchen-map.js) if you moved the camera or an object.
+
+## Unused files
+
+`public/assets` holds the stock photos and Lucide licences from earlier versions. No page loads them, so the folder can be deleted.

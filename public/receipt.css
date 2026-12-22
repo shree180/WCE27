@@ -1,108 +1,49 @@
-/* An itemised estimate and the accepted work record share one paper format. */
-.bk-paper { background:var(--white);border:1px solid var(--field);border-radius:var(--radius);padding:clamp(18px,4.75cqi,34px) }
-.bk-stamp,.bk-stamp strong,.bk-saved,.bk-summary,.bk-signatures p,.bk-rating { display:flex;align-items:center;gap:8px }
-.bk-stamp { justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:20px }
-.bk-stamp strong { font-weight:800;font-stretch:88%;font-size:1.15rem;color:var(--oxide) }
-.bk-stamp>span { font-size:.95rem;line-height:1.3;text-align:right;color:var(--muted) }
-.bk-paper .bk-header { margin-bottom:14px }
-.bk-paper h1 { font-size:clamp(1.4rem,5cqi,1.9rem) }
-.bk-summary { flex-wrap:wrap;gap:12px;margin-bottom:14px }
-.bk-summary strong { font-weight:750;font-stretch:80%;font-size:clamp(2.7rem,9.5cqi,4.2rem);line-height:1 }
-.bk-delta { display:inline-block;color:var(--change-ink);background:var(--change);border-radius:2px;font-weight:700;font-size:1.05rem;padding:3px 9px }
-.bk-scope { display:grid;gap:12px;margin:14px 0;font-size:.95rem }
-.bk-scope dt { font-size:.86rem;font-weight:550;color:var(--muted);margin-bottom:2px }
-/* Only text keeps its line breaks. On a parent list, pre-wrap would print the template's own newlines. */
-.bk-scope dd:not(:has(dl)) { white-space:pre-wrap }
-.bk-scopes { padding:12px 14px;border-radius:2px }
-.bk-scopes { background:var(--change) }
-.bk-scopes dl>div+div { margin-top:8px }
-.bk-prices { width:100%;border-spacing:0;border-collapse:collapse;font-size:1rem;text-align:right;font-variant-numeric:tabular-nums;line-height:1.4 }
-.bk-prices th { font-weight:500 }
-.bk-prices :is(td,th) { padding:7px 6px;vertical-align:top }
-.bk-prices tr>:first-child { text-align:left }
-.bk-prices td { white-space:nowrap }
-.bk-prices thead { font-size:.86rem;color:var(--muted);border-bottom:1px solid var(--line) }
-.bk-prices thead span:not(.visually-hidden) { display:block;font-weight:400;font-size:.76rem }
-.bk-prices tr>*:nth-last-child(2):not(:first-child) { color:var(--muted) }
-.bk-prices .bk-changed { background:var(--change) }
-.bk-prices .bk-changed :is(th,td:last-child) { font-weight:730 }
-.bk-prices tfoot { border-top:1px solid var(--ink);font-size:1.2em }
-.bk-prices tfoot :is(td,th) { font-weight:760;padding-top:12px }
-.bk-prices tfoot td:last-child { color:var(--ink) }
-.bk-page .bk-notice { margin:20px 0 0;font-weight:600 }
-.bk-paper .bk-saved { font-size:.92rem;font-weight:650;color:var(--success);margin-bottom:8px }
-.bk-signatures { border-top:1px solid var(--line);margin-top:14px;padding:18px 0;font-size:.94rem }
-.bk-signatures p { align-items:flex-start }
-.bk-signatures svg { margin-top:2px;color:var(--success) }
-.bk-signatures time { display:block;margin-top:3px }
-.bk-receipt .bk-caption { font-size:.84rem }
-.bk-receipt+.bk-actions { margin-top:26px }
-.bk-review { border-top:1px solid var(--line);padding-top:24px;margin-top:24px }
-.bk-review fieldset { border:0;padding:0;min-width:0;margin:0 }
-.bk-review legend,.bk-review h2 { font-weight:720;font-size:1.12rem }
-.bk-stars { display:flex;margin-top:10px }
-.bk-stars label { cursor:pointer;display:grid;place-items:center;width:46px;height:46px;color:var(--muted);position:relative }
-.bk-stars input { position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0 }
-.bk-stars label:has(input:focus-visible) { outline:3px solid var(--ink);border-radius:var(--radius) }
-.bk-stars label:has(:checked) svg,.bk-stars label:has(~ label input:checked) svg,.bk-rating svg { fill:var(--star);color:var(--star-edge) }
-.bk-review .bk-small { margin-top:-12px }
-@media(prefers-reduced-motion:no-preference) {
-  .bk-reveal .bk-changed { animation:line-in .5s ease-out }
-  @keyframes line-in { from { background-color:var(--change-flash) } }
+/* A quote and the finished record share one way of showing money: the total first, then what it is made of. */
+.bk-paper{padding-inline:14px;margin-inline:-14px}
+.bk-summary{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 18px;margin:2px 0 14px}
+.bk-summary strong{font-size:clamp(4.6rem,10.4vw,8.8rem);font-weight:700;letter-spacing:-.075em;line-height:.88;margin-left:-.035em}
+.bk-delta{background:var(--change);color:var(--change-ink);border-radius:9px;padding:4px 12px;font-weight:650;font-size:1.1875rem;letter-spacing:-.02em;line-height:1.35}
+.bk-delta:empty{display:none}
+.bk-scope{display:grid;gap:12px;margin:14px 0 10px}.bk-scope dt{color:var(--soft);font-size:.9375rem;line-height:1.35}.bk-scope dd:not(:has(dl)){white-space:pre-wrap;font-weight:600;line-height:1.35}
+.bk-scopes{background:var(--change);border-radius:14px;padding:14px 16px}.bk-scopes dt{color:var(--change-ink)}.bk-scopes dl{display:grid;gap:10px}
+.bk-prices{width:calc(100% + 28px);margin:0 -14px;border-spacing:0;border-collapse:separate;line-height:1.35}
+.bk-prices :is(th,td){padding:12px 14px;text-align:right;vertical-align:baseline;font-weight:650}
+.bk-prices tr>:first-child{text-align:left;font-weight:450;border-radius:10px 0 0 10px}.bk-prices tr>:last-child{border-radius:0 10px 10px 0}
+.bk-prices thead :is(th,td){padding-block:2px 6px;color:var(--soft);font-size:.9375rem;font-weight:450}.bk-prices thead span:not(.visually-hidden){display:block}
+.bk-prices td:nth-last-child(2){font-weight:450;color:var(--soft)}
+.bk-prices .bk-changed>*{background:var(--change);color:var(--change-ink)}.bk-prices .bk-changed td:nth-last-child(2){text-decoration:line-through}
+.bk-prices tbody+tfoot :is(th,td){border-top:2px solid var(--line);border-radius:0!important;padding-top:16px;font-weight:650}
+.bk-prices tfoot td{font-size:1.5rem;letter-spacing:-.04em}.bk-prices tfoot td:last-child{font-size:clamp(2.4rem,4.4vw,3.6rem);font-weight:700;letter-spacing:-.06em;line-height:1}
+/* The proposed total is already the largest thing on the page. */
+.bk-summary~.bk-prices tfoot td:last-child{font-size:1.5rem;letter-spacing:-.04em}
+
+.bk-stamp{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:2px solid var(--line);padding-bottom:16px;margin-bottom:22px;line-height:1.3}.bk-stamp strong{font-size:1.4rem;letter-spacing:-.045em}.bk-stamp span{text-align:right;color:var(--soft)}.bk-stamp b{font-weight:600;color:var(--ink)}
+.bk-saved{display:flex;align-items:center;gap:8px;color:var(--leaf);font-weight:650;margin-bottom:8px}
+.bk-receipt .bk-scope{margin-top:6px}
+.bk-signatures{display:grid;gap:12px;border-top:2px solid var(--line);margin-top:14px;padding:18px 0 14px}.bk-signatures p{display:flex;align-items:flex-start;gap:10px;line-height:1.35}.bk-signatures svg{flex:none;color:var(--leaf);margin-top:1px}.bk-signatures time{display:block}
+.bk-review{border-top:2px solid var(--line);margin-top:28px;padding-top:24px}.bk-review :is(h2,legend){font-size:1.625rem;font-weight:700;letter-spacing:-.04em;line-height:1.1}
+.bk-stars{display:flex;margin:12px 0 0 -8px}.bk-stars label{position:relative;display:grid;place-items:center;width:52px;height:52px;color:var(--field);transition:transform 160ms var(--out)}.bk-stars label:active{transform:scale(.9)}.bk-stars input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.bk-stars label:has(input:focus-visible){outline:3px solid var(--ink);border-radius:10px}
+.bk-stars label:has(:checked) svg,.bk-stars label:has(~label input:checked) svg,.bk-rating svg{fill:var(--marigold);color:var(--marigold-deep)}
+.bk-rating{display:flex;align-items:center;gap:10px;font-weight:650;margin:10px 0}
+
+/* Both answers stay within reach, with the reason they matter, while a long quote scrolls behind. */
+.bk-bar .bk-actions{margin-top:12px}
+.bk-grid[data-role=customer] .bk-decision:has(.bk-bar){margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad)}
+.bk-grid[data-role=customer] .bk-bar{position:sticky;bottom:0;z-index:2;background:var(--paper);margin:10px calc(var(--pad)*-1) calc(var(--pad)*-1);padding:14px var(--pad) max(18px,env(safe-area-inset-bottom));border-radius:0 0 var(--sheet) var(--sheet)}
+.bk-bar .bk-notice{margin:0}
+@media(prefers-reduced-motion:no-preference){.bk-reveal .bk-changed>*{animation:marked 900ms ease-out .5s both}@keyframes marked{from{background:var(--paper);color:var(--ink)}}}
+@media(max-width:760px){
+  .bk-grid[data-role=customer] .bk-bar{margin:6px -16px -18px;padding-block:12px max(14px,env(safe-area-inset-bottom));box-shadow:0 -14px 18px -16px rgb(0 40 44/.4)}
+  .bk-summary strong{font-size:clamp(4rem,24vw,6.4rem)}.bk-prices{width:calc(100% + 16px);margin:0 -8px}.bk-prices :is(th,td){padding:10px 8px}
 }
-@container(max-width:26rem) {
-  .bk-paper { padding:14px 12px 16px }
-  .bk-paper .bk-header { margin-bottom:10px }
-  .bk-stamp { padding-bottom:10px;margin-bottom:12px }
-  .bk-stamp strong { gap:5px;font-size:.93rem }
-  .bk-stamp>span { font-size:.75rem }
-  .bk-prices { font-size:.95rem }
-  .bk-prices :is(th,td) { padding:5px 4px }
-  .bk-prices thead { font-size:.81rem }
-  .bk-scopes { padding:8px 10px }
-  .bk-scope { margin:10px 0 }
-  .bk-summary { margin-bottom:8px }
-  .bk-page .bk-notice { margin-top:16px;font-size:.875rem }
-  .bk-actions { margin-top:12px }
-}
-@container(max-width:19rem) {
-  .bk-stamp>span { max-width:48% }
-  .bk-prices { font-size:.87rem }
-  .bk-prices :is(td,th) { padding:4px 2px }
-  .bk-prices tfoot { font-size:1.05em }
-  .bk-paper .bk-label { font-size:.85rem }
-  .bk-summary strong { font-size:1.94rem }
-}
-@media(forced-colors:active){
-  .bk-changed { outline:2px solid Highlight }
-  .bk-stars label:has(input:checked) { outline:2px solid Highlight }
-}
-@media print {
-  .bk-receipt { --ink:black; --muted:black; --success:black; --oxide:black; --field:gray }
-  @page { margin:15mm }
-  body:has(.bk-receipt) :is(#header,#footer,#toast,.bk-line,.bk-actions,.bk-options,.bk-review,.bk-record,.skip) { display:none!important }
-  .bk-page,.bk-panel,.bk-grid,.bk-decision { display:block;container-type:normal;padding:0 }
-  #main.wrap { width:100% }
-  .bk-receipt { border:1px solid var(--field);break-inside:avoid }
-}
-/* Keep both choices within reach while reading a long estimate. */
-.bk-grid[data-stage=QUOTED][data-role=customer] .bk-decision>.bk-actions {
-  position:sticky;bottom:0;z-index:1;background:var(--white);padding:9px 0 max(10px,env(safe-area-inset-bottom));margin-top:6px;
-}
-@media(max-height:46rem) {
-  .bk-grid[data-stage=QUOTED] .bk-paper .bk-stamp { display:none }
-  .bk-grid[data-stage=QUOTED] .bk-paper { padding-block:12px }
-  .bk-page .bk-summary { margin-bottom:6px }
-  .bk-page .bk-scope { margin:8px 0 }
-}
-@media(max-height:40rem) {
-  body:has(.bk-grid[data-stage=QUOTED]) .mast { min-height:54px }
-  .bk-grid[data-stage=QUOTED] .bk-header { margin-bottom:5px }
-  .bk-grid[data-stage=QUOTED] .bk-header .bk-label { margin-top:1px }
-  .bk-grid[data-stage=QUOTED] .bk-paper { padding-block:9px }
-  .bk-grid[data-stage=QUOTED] .bk-prices :is(th,td) { padding-block:3px }
-  .bk-grid[data-stage=QUOTED] .bk-scope { margin-block:5px;gap:6px }
-  .bk-grid[data-stage=QUOTED] .bk-scope>div:not(.bk-scopes) { display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:.88rem }
-  .bk-grid[data-stage=QUOTED] .bk-notice { margin-top:12px }
-  .bk-grid[data-stage=QUOTED][data-role=customer] .bk-decision>.bk-actions { padding-top:3px }
+@media(max-width:385px){.bk-bar .bk-actions>.btn{padding-inline:8px!important;font-size:1rem}}
+@media(max-height:40rem){.bk-grid[data-stage=QUOTED] .bk-header{margin-bottom:12px}.bk-grid[data-stage=QUOTED] .bk-header h1{font-size:1.75rem}.bk-grid[data-stage=QUOTED] .bk-label{margin-top:4px}.bk-page .bk-summary strong{font-size:4rem}.bk-bar .bk-notice{font-size:.9375rem}.bk-bar .bk-actions{margin-top:8px}.bk-bar .btn{min-height:48px}}
+@media(forced-colors:active){.bk-changed>*{outline:2px solid Highlight}.bk-stars label:has(:checked){outline:2px solid Highlight}}
+@media print{
+  @page{margin:15mm}
+  :root{--ink:#000;--soft:#000;--leaf:#000;--line:#888}
+  body:has(.bk-receipt){background:#fff}
+  body:has(.bk-receipt) :is(#header,#footer,#toast,.band,.bk-actions,.bk-options,.bk-review,.bk-record,.skip){display:none!important}
+  .bk-grid,.bk-panel{display:block;margin:0;padding:0;width:100%}.bk-receipt{border:1px solid #888;border-radius:4px;padding:10mm;break-inside:avoid}.bk-prices{width:100%;margin:0}
 }

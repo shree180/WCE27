@@ -1,7 +1,10 @@
 import {calendar, catalogue, escape as esc, trades, windowLabel} from './catalogue.js';
 import {icon} from './icons.js';
+import {picture} from './wall.js';
 
 const draftPrefix='lw:request:';
+// A time picked on the home page before the repair. The next new request starts from it.
+export const preferred={date:'',window:''};
 const weekday=new Intl.DateTimeFormat('en-IN',{timeZone:'UTC',weekday:'short'});
 const month=new Intl.DateTimeFormat('en-IN',{timeZone:'UTC',month:'long',year:'numeric'});
 
@@ -61,9 +64,9 @@ const checked=selected=>selected?' checked':'';
 const feedback=(name,text='')=>`<p id="rq-${name}-error" class="rq-error" role="alert"${text?'':' hidden'}>${text}</p>`;
 const repairName=({task,other})=>task==='other'?other.trim():task;
 function when(day,time){
-  if(!day)return 'Choose a day and time';
+  if(!day)return '<b>Choose a day and time</b>';
   const label=day.windows.includes(time)?windowLabel[time]+' IST':'Choose a time';
-  return `${day.title}, ${day.label} · ${label}`;
+  return `<b>${day.title}, ${day.label}</b> <span>${label}</span>`;
 }
 
 function schedule(days,date,time){
@@ -90,6 +93,11 @@ function dates(days,date){
     }).join('')}</div>`;
 }
 
+// The light in the picture is where the sun is at that hour, on the wall you saw on the home page.
+const suns={'09:00':'hour-0-s','12:00':'hour-3-s','15:00':'hour-6-s'};
+const sunlight=time=>Object.entries(suns).map(([slot,file])=>
+  `<img src="/img/${file}.webp" alt="" width="760" height="555" data-sun="${slot}"${slot===(time||'09:00')?' class="on"':''}>`).join('');
+
 function times(day,selected){
   return (day?.windows??Object.keys(windowLabel)).map(slot=>`
     <label class="rq-option">
@@ -103,7 +111,7 @@ export function requestView(trade,item,options={}){
   const {again,other}=options;
   const standard=listed(trade,item?.task);
   if(!Object.hasOwn(trades,trade)||(item?.trade&&item.trade!==trade)||(item&&!standard&&!again)){
-    return '<section><h1>Repair unavailable</h1><a class="text-link" href="#home">Choose another repair</a></section>';
+    return `<div class="band"><div class="wrap"></div></div><section class="page over"><div class="sheet"><div class="state">${icon('door',92)}<h1>Repair unavailable</h1><a class="btn" href="#home">Choose another repair</a></div></div></section>`;
   }
   const task=standard?item.task:(item||other||options.custom?'other':'');
   const key=draftKey(trade,task,options);
@@ -113,21 +121,19 @@ export function requestView(trade,item,options={}){
   const description=typeof draft?.description==='string'?draft.description:'';
   const note=draft?.note??'';
   const days=calendar();
-  const initial=again?null:days.find(d=>d.title==='Tomorrow')??days[0];
-  const {day,time,dayError,timeError}=schedule(days,draft?draft.date:initial?.value,draft?draft.window:initial?.windows[0]);
+  const wanted=days.find(d=>d.value===preferred.date&&d.windows.includes(preferred.window));
+  const initial=again?null:wanted??days.find(d=>d.title==='Tomorrow')??days[0];
+  const {day,time,dayError,timeError}=schedule(days,draft?draft.date:initial?.value,draft?draft.window:wanted&&initial===wanted?preferred.window:initial?.windows[0]);
   const tasks=catalogue.filter(t=>t.trade===trade);
   return `<form id="request-form" class="request-page" novalidate autocomplete="off" data-draft="${esc(key)}">
-    <div class="rq-trail">
-      <a class="back" href="#${again?'bookings':'home'}">${icon('arrow-left',18)} ${again?'My bookings':'Repairs'}</a>
-      <span>Shivaji Nagar</span>
-    </div>
-    <div class="rq-fields">
+    <div class="band rq-band">${picture(trade,{cls:'band-pic',eager:true})}<div class="wrap">
+      <a class="back" href="#${again?'bookings':'home'}">${icon('back',20)}${again?'My bookings':'Repairs'}</a>
       <header class="rq-intro">
         <h1 id="rq-repair">${standard?esc(task):trade+' repair'}</h1>
         <div class="rq-chooser">
           <span id="rq-trade"${standard?'':' hidden'}>${trade}</span>
           <label for="task">
-            <span id="rq-change">${task?'Change repair':'Choose a repair'}</span>
+            <span id="rq-change">${task?'Change repair':'Choose a repair'}</span>${icon('down',20)}
             <select name="task" id="task" required aria-labelledby="rq-change" aria-describedby="rq-task-error">
               <option value="" disabled${task?'':' selected'}>Choose a repair</option>
               ${tasks.map(t=>`<option${t.task===task?' selected':''}>${esc(t.task)}</option>`).join('')}
@@ -143,22 +149,26 @@ export function requestView(trade,item,options={}){
           ${feedback('other')}
         </div>
       </header>
+    </div></div>
+    <div class="rq-body wrap">
+    <div class="rq-fields sheet">
       <div>
         <fieldset id="rq-calendar">${dates(days,day?.value)}</fieldset>
         ${feedback('date',dayError)}
       </div>
       <fieldset>
         <legend><span>Time <small>IST</small></span></legend>
+        <div class="rq-sun" aria-hidden="true">${sunlight(time)}</div>
         <div class="rq-times" id="times">${times(day,time)}</div>
         ${feedback('window',timeError)}
       </fieldset>
       <div class="rq-details">
         <div id="tap-help"${task==='Leaking tap'?'':' hidden'}>
-          <button type="button" aria-haspopup="dialog">Where is it leaking?<small>Optional</small></button>
+          <button type="button" aria-haspopup="dialog">${icon('tap',34)}<span>Where is it leaking?</span><small>Optional</small></button>
           <p role="status" hidden></p>
         </div>
         <details id="rq-description"${description?' open':''}>
-          <summary>Describe the job<small>Optional</small></summary>
+          <summary>${icon('chat',24)}<span>Describe the job</span><small>Optional</small></summary>
           <label class="visually-hidden" for="description">Job description</label>
           <textarea name="description" id="description" rows="3" maxlength="300" aria-describedby="description-hint">
 ${esc(description)}</textarea>
@@ -166,7 +176,7 @@ ${esc(description)}</textarea>
           <div class="rq-hint" id="description-hint">Shared with invited workers and bidders. Leave out your address and contact details.</div>
         </details>
         <details id="rq-notes"${note?' open':''}>
-          <summary><span id="rq-note-toggle">${note?'Private note':'Add a private note'}</span><small>Optional</small></summary>
+          <summary>${icon('lock',24)}<span id="rq-note-toggle">${note?'Private note':'Add a private note'}</span><small>Optional</small></summary>
           <label class="visually-hidden" for="note">Details for the worker</label>
           <textarea name="note" id="note" rows="3" maxlength="500" aria-describedby="rq-advice rq-count rq-note-error">
 ${esc(note)}</textarea>
@@ -181,8 +191,8 @@ ${esc(note)}</textarea>
     <section class="rq-review" aria-label="Visit summary">
       <div class="rq-summary">
         <h2>Your visit</h2>
-        <p><span id="rq-when" aria-live="polite">${when(day,time)}</span></p>
-        <p>Shivaji Nagar</p>
+        <p id="rq-when" aria-live="polite">${when(day,time)}</p>
+        <p class="rq-area">${icon('pin',20)}Shivaji Nagar</p>
       </div>
       <div class="rq-fee">Visit fee <strong>₹0</strong></div>
       <p>You’ll approve the quote before work starts.</p>
@@ -190,6 +200,7 @@ ${esc(note)}</textarea>
       <button class="btn" type="submit" aria-describedby="rq-next">Find workers</button>
       <p id="rq-next">Choose a worker or invite bids next.</p>
     </section>
+    </div>
   </form>`;
 }
 
@@ -265,7 +276,8 @@ export function bindRequest(main,trade,perform,options={}){
     }
     if(field==='date'||field==='window'||field==='task'){
       const day=calendar().find(d=>d.value===data.date);
-      find('#rq-when').textContent=when(day,data.window);
+      find('#rq-when').innerHTML=when(day,data.window);
+      if(data.window)for(const img of form.querySelectorAll('[data-sun]'))img.classList.toggle('on',img.dataset.sun===data.window);
     }
     drafts.set(data.task,data);
     writeDraft(form.dataset.draft,data);
@@ -305,7 +317,7 @@ export function bindRequest(main,trade,perform,options={}){
         const day=days.find(d=>d.value===data.date);
         find('#rq-calendar').innerHTML=dates(days,day?.value);
         find('#times').innerHTML=times(day,data.window);
-        find('#rq-when').textContent=when(day,data.window);
+        find('#rq-when').innerHTML=when(day,data.window);
       }
       message(field,invalid.message);
       if(field==='note')notes.open=true;
@@ -315,11 +327,11 @@ export function bindRequest(main,trade,perform,options={}){
     const cmd={type:'request',mode:'choose',trade,task:repairName(data),note:data.note,description:data.description,date:data.date,window:data.window};
     writeDraft(form.dataset.draft,data);
     saving=true;
-    find('.rq-fields').inert=true;
+    find('.rq-fields').inert=find('.rq-intro').inert=true;
     try{
       if(await perform(form,cmd))writeDraft(form.dataset.draft,null);
     }finally{
-      find('.rq-fields').inert=false;
+      find('.rq-fields').inert=find('.rq-intro').inert=false;
       saving=false;
     }
   });

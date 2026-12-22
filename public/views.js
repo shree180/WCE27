@@ -1,30 +1,31 @@
 import {active,dateLabel,escape as esc,serviceURL,suggestions,stageName,trades,windowLabel} from './catalogue.js';
-import {icon} from './icons.js';
+import {initial} from './account.js';
+import {icon,repairIcon} from './icons.js';
 import {homeSections,bindHome} from './home.js';
+import {picture} from './wall.js';
 
 const last = id => '#booking/'+encodeURIComponent(id);
-const brand='<a class="brand" href="#home" aria-label="LocalWorks home">LocalWorks</a>';
+const name='<svg class="jaali" viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><use href="#m"/></svg>LocalWorks';
 export function header({actor},page) {
  const worker=actor?.role==='worker';
  const current=route=>route===page?'aria-current="page"':'';
- const historyName=worker?'My work':'My bookings';
- return `<div class="wrap mast">
-   <div class="identity">${brand}${actor?`<span class="identity-note">${worker?'Worker':'Customer'} · ${esc(actor.name)}</span>`:''}</div>
+ return `<div class="mast">
+   <a class="brand" href="#home" aria-label="LocalWorks home">${name}</a>
    <nav aria-label="Main">
      ${worker?`<a href="#home" ${current('home')}>Jobs</a>`:''}
      <a href="#guide" ${current('guide')}>How it works</a>
    </nav>
    <div class="mast-actions">
-     ${actor?`<a class="history-link" href="#bookings" ${current('bookings')} >${historyName}</a>
-     <button class="profile bare" data-act="profile" aria-label="Profile and settings" aria-haspopup="dialog">${icon('circle-user-round',27)}</button>`:
-     `<button class="join-worker bare" data-act="worker-login" aria-haspopup="dialog">For workers</button>
-     <button class="mode-switch" data-act="login" aria-haspopup="dialog">Sign in</button>`}
+     ${actor?`<a class="history-link" href="#bookings" ${current('bookings')}>${worker?'My work':'My bookings'}</a>
+     <button class="who-am-i" data-act="profile" aria-label="${esc(actor.name)}, profile and settings" aria-haspopup="dialog"><i aria-hidden="true" data-initial="${esc(initial(actor.name))}"></i><span>${esc(actor.name)}</span></button>`:
+     `<button class="join-worker" data-act="worker-login" aria-haspopup="dialog">For workers</button>
+     <button class="btn sm" data-act="login" aria-haspopup="dialog">Sign in</button>`}
    </div>
  </div>`;
 }
 export function footer({actor}){
- return `<div class="wrap foot"><span>LocalWorks · Shivaji Nagar</span>
-   <div><a href="#guide">How it works</a>${!actor?'<button data-act="worker-login">For workers</button>':''}<button data-act="help">Help</button></div></div>`;
+ return `<div class="foot"><span class="brand">${name}</span><p>Plumbers, electricians and carpenters in Shivaji Nagar</p>
+   <nav aria-label="Footer"><a href="#guide">How it works</a>${!actor?'<button data-act="worker-login">For workers</button>':''}<button data-act="help">Help</button></nav></div>`;
 }
 const decision = (b,worker=false)=>!b.paused&&(worker?['REQUESTED','ACCEPTED','TERMS_DECLINED','APPROVED']:['QUOTED','WORK_REPORTED','UNMATCHED','CHOOSING',...(b.bids?.length?['BIDDING']:[])]).includes(b.stage);
 const order = worker=>(a,b)=> Number(decision(b,worker))-Number(decision(a,worker))||b.updatedAt-a.updatedAt;
@@ -34,38 +35,35 @@ function next(b,worker) {
  const w={BIDDING:b.bids?.length?'View bid':'Place bid',REQUESTED:'Review offer',ACCEPTED:'Prepare quote',QUOTED:'View quote',APPROVED:'View approved work',TERMS_DECLINED:'Revise quote',WORK_REPORTED:'View report'};
  return (worker?w:c)[b.stage]||(b.stage==='COMPLETED'?'View record':'View details');
 }
-function resume(state){
+export function resume(state){
  const booking=state.bookings.filter(active).sort(order(false))[0];
  if(!booking)return '';
  const b=booking,w=state.workers.find(w=>w.id===b.assignedId), q=b.quotes?.at(-1);
  let label=esc(b.task)+' · '+stageName(b);
  if(!b.paused&&b.stage==='BIDDING'&&b.bids?.length)label=esc(b.task)+' · '+b.bids.length+(b.bids.length===1?' bid':' bids');
  if(!b.paused&&b.stage==='QUOTED'&&q)label=esc(w?.name||'Your worker')+(q.version>1?' updated your quote to ':' sent a quote for ')+'₹'+q.total.toLocaleString('en-IN');
- return `<a class="resume" href="${last(b.id)}"><span>${label}</span><strong>${next(b,false)}</strong></a>`;
+ return `<a class="resume" href="${last(b.id)}">${repairIcon(b.task,b.trade,40)}<div><strong>${next(b,false)}</strong><span>${label}</span></div>${icon('next')}</a>`;
 }
 export function home(state){
- return `<section class="home-intro" aria-labelledby="repair-title">
-    <div class="wrap">
-      ${resume(state)}
-      <div class="intro-grid">
-      <div class="intro-copy">
-        <h1 id="repair-title">What needs fixing?</h1>
-        <p>Book a plumber, electrician or carpenter in Shivaji Nagar. <span class="nowrap">₹0 visit fee</span>, and you approve the repair price first.</p>
-        <form id="find" role="search">
-         <div class="search">
-          <input id="query" name="repair" type="search" aria-label="Search repairs" maxlength="80" placeholder="Leaking tap, fan, door…" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-controls="matches" aria-expanded="false" role="combobox" aria-autocomplete="list">
-          <button class="bare clear" type="button" aria-label="Clear search" hidden>${icon('x',18)}</button>
-          <button class="btn" type="submit">Search</button>
-         </div>
-         <div id="results" hidden><p id="no-match" hidden>We couldn’t find that repair. Choose a trade to describe it yourself.</p>
-         <div id="matches" role="listbox" aria-label="Matching repairs"></div></div>
-         <span class="visually-hidden" role="status" id="search-status"></span>
-        </form>
-      </div>
-      <div class="intro-photo"><img src="/assets/plumbing-sm.webp" srcset="/assets/plumbing-sm.webp 512w, /assets/plumbing.webp 960w" sizes="(max-width:760px) 100vw, 60vw"
-        width="960" height="480" fetchpriority="high" alt="Gloved hands turning a pipe with a red wrench"></div>
-      </div>
-    </div>
+ return `<section class="hero" aria-labelledby="repair-title">
+   <div class="pitch">
+     ${resume(state)}
+     <h1 id="repair-title">What needs fixing?</h1>
+     <p class="lead">Tap anything broken in this kitchen, or search for yours. <span class="nowrap">₹0 visit fee</span>, and you approve the repair price first.</p>
+     <form id="find" role="search">
+       <div class="search">${icon('search')}
+         <input id="query" name="repair" type="search" aria-label="Search repairs" maxlength="80" placeholder="Leaking tap" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-controls="matches" aria-expanded="false" role="combobox" aria-autocomplete="list">
+         <button class="bare clear" type="button" aria-label="Clear search" hidden>${icon('x',20)}</button>
+         <button class="btn" type="submit">Find help</button>
+       </div>
+       <div id="results" hidden><p id="no-match" hidden>We couldn’t find that repair. Choose a trade to describe it yourself.</p>
+       <div id="matches" role="listbox" aria-label="Matching repairs"></div></div>
+       <span class="visually-hidden" role="status" id="search-status"></span>
+     </form>
+   </div>
+   <div class="stage" data-view="desk"></div>
+   <div class="dock" role="group" aria-label="Repairs in this kitchen"></div>
+   <p class="sr" role="status" data-say></p>
  </section>
  ${homeSections(state.actor)}`;
 }
@@ -99,7 +97,7 @@ export function bindSearch(main,openOther){
    empty.hidden=!!options.length;
    const items=options.length?options:Object.keys(trades).map(trade=>({other:true,trade,task:'Something else'}));
    list.innerHTML=items.map((item,i)=>`<a tabindex="-1" href="${item.other?'#request/'+item.trade+'/custom':serviceURL(item)}" ${item.other?'data-other="'+item.trade+'"':''} id="match-${i}" role="option" aria-selected="false">
-     <span>${matched(item.task,field.value)}</span><small>${item.trade}</small></a>`).join('');
+     <span>${matched(item.task,field.value)}</span>${repairIcon(item.other||item.all?'':item.task,item.trade,34)}<small>${item.trade}</small></a>`).join('');
    results.hidden=false;
    field.setAttribute('aria-expanded','true');
    status.textContent=options.length?options.length+(options.length===1?' match.':' matches.')+' Use up or down arrows to select.':empty.textContent;
@@ -133,25 +131,27 @@ export function bindSearch(main,openOther){
 }
 
 function bookingRows(items,worker=false){
- return items.map(b=>`<div class="booking-item">
-  <a href="${last(b.id)}" class="booking-row">
-   <span class="row-when"><strong>${dateLabel(b.date)}</strong><small>${windowLabel[b.window]} IST</small></span>
-   <span class="row-label"><strong>${esc(b.task)}</strong><small>${b.trade}</small></span>
+ return `<div class="booking-list">${items.map(b=>`<div class="booking-item">
+  <a href="${last(b.id)}" class="booking-row${decision(b,worker)?' turn':''}">
+   ${repairIcon(b.task,b.trade,56)}
+   <span class="row-label"><strong>${esc(b.task)}</strong><small>${dateLabel(b.date)}, ${windowLabel[b.window]} IST</small></span>
    <span class="row-label row-state"><span>${worker&&b.stage==='REQUESTED'&&!b.paused?'New offer':stageName(b)}</span><small>${esc(b.id)}</small></span>
-   <span class="action-label">${next(b,worker)}</span></a>
+   <span class="action-label">${next(b,worker)}${icon('next',18)}</span></a>
    ${!worker&&b.stage==='COMPLETED'?`<button class="text-link" data-again="${esc(b.id)}">Book again</button>`:''}
- </div>`).join('');
+ </div>`).join('')}</div>`;
 }
+const band=(inside,trade)=>`<div class="band">${trade?picture(trade,{cls:'band-pic',eager:true}):''}<div class="wrap">${inside}</div></div>`;
 export function historyView(state,filter){
  const worker=state.actor.role==='worker';
  const items=state.bookings.filter(b=>!worker||b.stage!=='BIDDING'||b.bids?.length).sort(order(worker));
  const selected=items.filter(b=>filter==='all'||active(b)===(filter==='active'));
  const filtered=!!items.length;
- return `<section class="work-list"><h1>${worker?'My work':'My bookings'}</h1>
-   <div class="filters">${[['all','All'],['active','In progress'],['past','Past']].map(([key,name])=>`<button class="bare" data-filter="${key}" aria-pressed="${key===filter}">${name}</button>`).join('')}</div>
-   ${bookingRows(selected,worker)||`<div class="empty"><h2>${filtered?'Nothing in this view':worker?'No visits yet':'No bookings yet'}</h2>
+ return `${band(`<h1>${worker?'My work':'My bookings'}</h1>
+   <div class="seg filters" role="group" aria-label="Show">${[['all','All'],['active','In progress'],['past','Past']].map(([key,name])=>`<button data-filter="${key}" aria-pressed="${key===filter}">${name}</button>`).join('')}</div>`,items[0]?.trade??'Plumbing')}
+  <section class="page over work-list">
+   ${selected.length?bookingRows(selected,worker):`<div class="sheet empty"><div class="state">${icon(worker?'cupboard':'tap',84)}<h2>${filtered?'Nothing in this view':worker?'No visits yet':'No bookings yet'}</h2>
    <p>${filtered?'Try the All filter to see your full history.':worker?'Your offers and visits will appear here.':'Choose a repair to request a visit.'}</p>
-   ${filtered?'':`<a class="btn secondary" href="#home">${worker?'Back to jobs':'Browse services'}</a>`}</div>`}
+   ${filtered?'':`<a class="btn" href="#home">${worker?'Back to jobs':'Find a repair'}</a>`}</div></div>`}
  </section>`;
 }
 export function workerView(state){
@@ -163,37 +163,41 @@ export function workerView(state){
  const past=state.bookings.filter(b=>!active(b)).sort(order(true));
  const firstOffer=offers[0];
  const reason=firstOffer?.offers?.find(offer=>offer.workerId===w.id&&offer.status==='open')?.reason;
- const offerSummary=firstOffer?`<h2>Next visit offer</h2><section class="job-ticket">
-   <div><p class="job-task">${esc(firstOffer.task)}</p>
-     <p class="job-when">${esc(firstOffer.area)}, ${dateLabel(firstOffer.date)}, ${windowLabel[firstOffer.window]} IST</p>
-     ${reason?`<p class="job-reason">${esc(reason)}</p>`:''}</div>
-   <a class="btn" href="${last(firstOffer.id)}">Review offer</a>
+ const offerSummary=firstOffer?`<section class="job-ticket" aria-labelledby="next-offer">${picture(firstOffer.trade,{sizes:'(max-width:760px) 100vw, 560px',eager:true})}
+   <div><h2 id="next-offer">Next visit offer</h2><p class="job-task">${esc(firstOffer.task)}</p>
+     <p class="job-when"><span>${icon('pin',20)}${esc(firstOffer.area)}</span> <span>${icon('day',20)}${dateLabel(firstOffer.date)}</span> <span>${icon('clock',20)}${windowLabel[firstOffer.window]} IST</span></p>
+     ${reason?`<p class="job-reason">${esc(reason)}</p>`:''}
+   <a class="btn ink" href="${last(firstOffer.id)}">Review offer</a></div>
  </section>`:'';
- return `<section class="work-list worker-page">
- <div class="worker-header"><div><h1>${esc(w.name)}’s jobs</h1><p>${w.trade} in Shivaji Nagar</p></div>
- <button class="text-link" data-act="edit-profile">Edit profile</button></div>
+ return `${band(`<div class="worker-top"><div><h1>${esc(w.name)}’s jobs</h1><p class="lead">${w.trade} in Shivaji Nagar</p>
+   <button class="text-link" data-act="edit-profile">Edit profile</button></div>
+   <div class="availability"><div><strong>${w.optedIn?'Available for new offers':'New offers are off'}</strong>
+   <p>${!w.optedIn?'Turn on availability to receive invitations and bid on repairs.':offers.length?'Turning off offers releases pending visits. Accepted visits stay with you.':'You can receive invitations and bid on local repairs.'}</p></div>
+   <button role="switch" aria-label="Available for new offers" aria-checked="${w.optedIn}" data-act="availability" class="toggle"><span></span></button></div></div>`,firstOffer?'':w.trade)}
+ <section class="page over worker-page">
  ${offerSummary}
- <div class="availability"><div><strong>${w.optedIn?'Available for new offers':'New offers are off'}</strong>
- <p>${!w.optedIn?'Turn on availability to receive invitations and bid on repairs.':offers.length?'Turning off offers releases pending visits. Accepted visits stay with you.':'You can receive invitations and bid on local repairs.'}</p></div>
- <button role="switch" aria-label="Available for new offers" aria-checked="${w.optedIn}" data-act="availability" class="toggle"><span></span></button></div>
  ${offers.length>1?'<h2>Other offers</h2>'+bookingRows(offers.slice(1),true):''}
- ${jobs.length?'<h2>Current work</h2>'+bookingRows(jobs,true):''}
- ${w.optedIn||open.length?`<h2>Open for bids</h2>${bookingRows(open,true)||'<p class="empty-row">No open requests for your trade right now.</p>'}`:''}
+ ${jobs.length?`<h2>Current work</h2>`+bookingRows(jobs,true):''}
+ ${w.optedIn||open.length?`<h2>Open for bids</h2>${open.length?bookingRows(open,true):'<p class="empty-row">No open requests for your trade right now.</p>'}`:''}
   <div class="section-head"><h2>History</h2><a class="text-link" href="#bookings">All work</a></div>
- ${bookingRows(past.slice(0,3),true)||'<p class="empty-row">Your completed visits will appear here.</p>'}
+ ${past.length?bookingRows(past.slice(0,3),true):'<p class="empty-row">Your completed visits will appear here.</p>'}
  </section>`;
 }
 
 export function guide(state){
-  return `<section class="guide">
-    <h1>How it works</h1><p>A visit request, an agreed price and a shared record of the repair.</p>
+  const shot=(file,alt,at='50% 50%')=>`<div class="shot"><img src="/img/${file}.webp" alt="${alt}" loading="lazy" style="object-position:${at}"></div>`;
+  return `${band(`<h1>How it works</h1><p class="lead">A visit request, an agreed price and a shared record of the repair.</p>`,'Carpentry')}
+  <section class="page guide">
     ${[
-      ['Request a visit','Choose the trade, repair and a two-hour window in Shivaji Nagar. The visit costs ₹0. You haven’t agreed to any repair yet.'],
-      ['Choose a worker','Compare local profiles and invite one worker, or open the request to bids. Available workers in that trade can send an estimate. You choose whose quote to review.'],
-      ['Agree on the cost','The worker sends a quote for labour and parts. Only the customer can approve it. If the terms change, the worker must wait for approval again, even when the total stays the same.'],
-      ['Check the repair','The worker marks the job done. The customer checks it and confirms completion. Both see the same work record. Arrange payment directly with the worker.']
-    ].map(([title,detail])=>`<article><h2>${title}</h2><p>${detail}</p></article>`).join('')}
+      ['Request a visit','Choose the trade, repair and a two-hour window in Shivaji Nagar. The visit costs ₹0. You haven’t agreed to any repair yet.',shot('hour-0','Morning light on the kitchen wall','80% 60%')],
+      ['Choose a worker','Compare local profiles and invite one worker, or open the request to bids. Available workers in that trade can send an estimate. You choose whose quote to review.',shot('carpentry-800','A red toolbox under a slipping shelf','40% 90%')],
+      ['Agree on the cost','The worker sends a quote for labour and parts. Only the customer can approve it. If the terms change, the worker must wait for approval again, even when the total stays the same.',shot('tap-800','A brass kitchen tap')],
+      ['Check the repair','The worker marks the job done. The customer checks it and confirms completion. Both see the same work record. Arrange payment directly with the worker.',shot('night-1400','The kitchen at night with the lamp on','78% 40%')]
+    ].map(([title,detail,art])=>`<article><div><h2>${title}</h2><p>${detail}</p></div>${art}</article>`).join('')}
     <p class="safety">An issue pauses the job for both people. Use Visit messages to coordinate with your booked worker. The person who paused the job can resume it once it’s resolved.</p>
-    <a href="#home" class="btn">${state.actor?.role==='worker'?'View jobs':'Choose a service'}</a>
+    <a href="#home" class="btn">${state.actor?.role==='worker'?'View jobs':'Find a repair'}</a>
     </section>`;
 }
+/** A page with nothing on it but what went wrong and the way back. */
+export const message=({title,text='',action='',art='door'})=>`<div class="band"><div class="wrap"></div></div>
+  <section class="page over"><div class="sheet"><div class="state">${icon(art,92)}<h1>${title}</h1>${text?`<p>${text}</p>`:''}${action}</div></div></section>`;

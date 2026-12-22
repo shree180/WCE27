@@ -1,4 +1,4 @@
-"""Turns the rendered PNGs into the web files in concept/img. python pack.py <renders> <img folder>"""
+"""Turns the rendered PNGs into the web files in public/img. python scene/pack.py <renders> <img folder>"""
 import sys, os, json
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw

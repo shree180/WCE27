@@ -2,9 +2,9 @@
 
 ## Scope
 
-This build runs locally. It serves one neighbourhood and three trades. Day and time selection uses India Standard Time. The [design guide](../DESIGN.md) covers the interface. The homepage has an interactive example quote that saves nothing. The tap picker uses an SVG diagram with native radio choices and a text preview. Other repairs use the same job description fields.
+This build runs locally. It serves one neighbourhood and three trades. Day and time selection uses India Standard Time. The [design guide](../DESIGN.md) covers the interface. The homepage has a kitchen whose six faults repair when tapped, a sun position that sets the visit time, and an example quote, people and job cards that save nothing. The tap picker uses an SVG diagram with native radio choices and a text preview. Other repairs use the same job description fields.
 
-Public text assets of at least 1 KiB use gzip when the client advertises support. Static files carry an ETag, so an unchanged file costs a 304 reply on later visits. In a local measurement the homepage transferred 227 KB on the first visit and 15 KB on the second.
+Public text assets of at least 1 KiB use gzip when the client advertises support. Static files carry an ETag, so an unchanged file costs a 304 reply on later visits. In a local measurement the homepage transferred 0.9 MB before scrolling and 1.7 MB after scrolling to the end, almost all of it pictures. A booking page transferred about 0.2 MB. Later visits sent 27 to 110 KB. The words and search arrive before the pictures, but the first visit is heavier than the earlier version, which sent 227 KB. Check it on a slow phone connection.
 
 ## Booking rules
 
@@ -40,8 +40,9 @@ The single SQLite workspace is read as a JSON snapshot. Benchmark realistic job 
 
 ## Verification
 
-- The syntax and local asset checker passed. All 83 Node tests passed, including fresh approvals, role boundaries, a restart with active bids and repeated operations.
+- The syntax and local asset checker passed. All 85 Node tests passed, including fresh approvals, role boundaries, a restart with active bids and repeated operations.
 - The homepage check covered search, the no-match state, all 15 repair links, the example quote, touch targets, reduced motion and layout between 320 and 1920 pixels.
+- An axe scan found no violations on 24 page states at 390 and 1440 px, including every booking stage and the main dialogs.
 - The Playwright walkthrough used a fresh in-memory server and three isolated Chrome contexts. It exercised customer registration on submit, both role logins, profile uploads and consent, search, a direct decline and acceptance, a private message, a revised quote, both completion steps, reloading, history, printing, a rating, two concurrent bids, declining a revision, pausing and resuming, an empty directory, rescheduling and cancellation.
 - Checked keyboard search, the selected day under forced colours, and text sizes of 125% and 200% on a 320 px viewport.
 - The worst-case check created eight workers and 29 bookings through the API with long, one-letter, Devanagari, Arabic and Vietnamese names, maximum prices and full-length notes. Nine views held at 320, 390, 820 and 1440 px.

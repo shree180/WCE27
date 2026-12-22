@@ -1,8 +1,10 @@
 import {spring, calm} from './spring.js';
 import {icon} from './icons.js';
-import meta from './meta.js';
+import {catalogue, serviceURL} from './catalogue.js';
+import map from './kitchen-map.js';
 
-// Six real things that go wrong in a kitchen, and the repair in the catalogue each one belongs to.
+// The kitchen on the home page. The room is rendered ahead of time; this file only chooses which frame to show.
+// Six real things that go wrong, and the repair in the catalogue each one belongs to.
 export const faults = {
   tap:    {name: 'Dripping tap', task: 'Leaking tap', person: 'plumber', icon: 'tap', done: 'No more drip.'},
   lamp:   {name: 'Dead lamp', task: 'Light fitting', person: 'electrician', icon: 'light', done: 'And there’s light.'},
@@ -19,17 +21,22 @@ const hit = { // tap targets: centre x, centre y, width, height as fractions of 
   phone: {tap: [.59, .70, .3, .135], lamp: [.857, .415, .25, .1], shelf: [.70, .575, .46, .105], switch: [.196, .626, .2, .08], door: [.25, .915, .27, .13], fan: [.217, .463, .3, .15]},
 };
 
-export function kitchen(root, {onChange} = {}) {
-  const narrow = matchMedia('(max-width:620px)'), fixed = new Set(); let view, alive = 0, wake;
+// What you have repaired stays repaired while you look around the rest of the app.
+const fixed = new Set();
+const booking = task => serviceURL(catalogue.find(item => item.task === task));
+
+export function kitchen(root, {signal}) {
+  const narrow = matchMedia('(max-width:620px)'); let view, alive = 0, wake;
+  signal.addEventListener('abort', () => { alive = -1; clearTimeout(wake); });
   const stage = root.querySelector('.stage'), dock = root.querySelector('.dock'), say = root.querySelector('[data-say]');
 
   function build() {
-    const id = ++alive; view = narrow.matches ? 'phone' : 'desk'; const {regions, points} = meta[view], [big, small] = view === 'desk' ? [2400, 1500] : [1080, 720];
-    const pic = lamp => `srcset="img/${view}-${lamp}-${small}.webp ${small}w, img/${view}-${lamp}-${big}.webp ${big}w" sizes="${view === 'desk' ? 'max(100vw,178svh)' : '100vw'}"`;
+    if (alive < 0) return; const id = ++alive; view = narrow.matches ? 'phone' : 'desk'; const {regions, points} = map[view], [big, small] = view === 'desk' ? [2400, 1500] : [1080, 720];
+    const pic = lamp => `srcset="/img/${view}-${lamp}-${small}.webp ${small}w, /img/${view}-${lamp}-${big}.webp ${big}w" sizes="${view === 'desk' ? 'max(100vw,178svh)' : '100vw'}"`;
     const layer = lamp => `<div class="layer" data-lamp="${lamp}"><img ${lamp ? `data-${pic(1)}` : pic(0)} alt="" decoding="async">${Object.entries(regions).map(([k, [x, y, w, h]]) =>
       `<canvas data-part="${k}" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></canvas>`).join('')}</div>`;
     stage.dataset.view = view;
-    stage.innerHTML = `<img class="shade" src="img/${view}-shade.webp" alt="">${layer(0)}${layer(1)}
+    stage.innerHTML = `<img class="shade" src="/img/${view}-shade.webp" alt="">${layer(0)}${layer(1)}
       <i class="drop" style="left:${points.spout[0] * 100}%;top:${points.spout[1] * 100}%;--fall:${view === 'desk' ? 14.6 : 11.5}cqh"></i>
       ${order.map(k => { const [x, y, w, h] = hit[view][k]; return `<button class="spot" data-fix="${k}" style="left:${(x - w / 2) * 100}%;top:${(y - h / 2) * 100}%;width:${w * 100}%;height:${h * 100}%"><span class="sr">${faults[k].name}. Fix it</span></button>`; }).join('')}
       <div class="tag" hidden></div>`;
@@ -42,7 +49,7 @@ export function kitchen(root, {onChange} = {}) {
   }
   let parts = {}, tag;
   const strips = {};
-  const strip = (k, l) => strips[`${view}-${k}-${l}`] ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/${view}-${k}-${l}.webp`; });
+  const strip = (k, l) => strips[`${view}-${k}-${l}`] ??= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `/img/${view}-${k}-${l}.webp`; });
   const boards = k => [...stage.querySelectorAll(`canvas[data-part="${k}"]`)];
 
   function painter(k, count) {
@@ -56,6 +63,10 @@ export function kitchen(root, {onChange} = {}) {
     const s = spring(x => { let best = -1, d = Math.abs(x); at.forEach((t, i) => { if (Math.abs(t - x) < d) { d = Math.abs(t - x); best = i; } }); p.draw(best); }, {damping: .38, response: k === 'shelf' ? .42 : .34});
     return {load: p.load, set: (on, now) => now ? s.set(+on) : s.to(+on)};
   }
+  // Nothing drips, flickers or spins while the kitchen is off screen.
+  const watchers = [on => stage.classList.toggle('away', !on)], watch = f => watchers.push(f);
+  const eye = new IntersectionObserver(([e]) => watchers.forEach(f => f(e.isIntersecting))); eye.observe(stage);
+  signal.addEventListener('abort', () => eye.disconnect());
   function fan() {
     const p = painter('fan', 8), id = alive; let on = false, speed = 0, turn = 0, last, raf = 0, seen = true;
     const tick = now => {
@@ -65,7 +76,7 @@ export function kitchen(root, {onChange} = {}) {
       raf = seen ? requestAnimationFrame(tick) : 0;
     };
     const go = () => { if (!raf && !calm.matches && (on || speed > 1)) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) go(); }).observe(stage);
+    watch(on => { seen = on; if (on) go(); });
     return {load: p.load, set: v => { on = v; if (calm.matches) p.draw(v ? 0 : -1); else go(); }};
   }
   // The lamp-lit frames are half the download, so they wait for the first sign of interest.
@@ -77,8 +88,8 @@ export function kitchen(root, {onChange} = {}) {
   async function ready(id, lit) {
     await Promise.all(Object.values(parts).map(p => p.load?.())); if (id !== alive) return;
     if (!fixed.has('lamp')) lit.classList.add('faulty');
-    for (const e of ['pointerover', 'focusin']) root.addEventListener(e, warm, {once: true, passive: true});
-    if (!fixed.size) wake = setTimeout(() => id === alive && !fixed.size && hint(), 900);
+    for (const e of ['pointerover', 'focusin']) root.addEventListener(e, warm, {once: true, passive: true, signal});
+    if (fixed.size < order.length) wake = setTimeout(() => id === alive && hint(), 900);
   }
 
   // One label at a time: what just got fixed, or the next thing worth tapping.
@@ -98,7 +109,7 @@ export function kitchen(root, {onChange} = {}) {
   function set(k, on) {
     clearTimeout(wake); on ? fixed.add(k) : fixed.delete(k); parts[k].set(on);
     const f = faults[k], all = fixed.size === order.length;
-    if (on) place(k, `<div><b>${f.done}</b><span>At yours, ${f.person === 'electrician' ? 'an' : 'a'} ${f.person} does this.</span></div><a class="btn sm" href="app.html?repair=${encodeURIComponent(f.task)}">Book it</a>`, 'fixed'); else tag.hidden = true;
+    if (on) place(k, `<div><b>${f.done}</b><span>At yours, ${f.person === 'electrician' ? 'an' : 'a'} ${f.person} does this.</span></div><a class="btn sm" href="${booking(f.task)}">Book it</a>`, 'fixed'); else tag.hidden = true;
     // The label steps aside after a moment, unless someone is on it, and points at the next thing.
     const move = () => { if (tag.matches(':hover, :focus-within')) wake = setTimeout(move, 1500); else if (all) tag.hidden = true; else hint(); };
     if (on) wake = setTimeout(move, 5200);
@@ -108,13 +119,13 @@ export function kitchen(root, {onChange} = {}) {
   function paint() {
     dock.querySelectorAll('[data-fix]').forEach(b => { const on = fixed.has(b.dataset.fix); b.setAttribute('aria-pressed', on); });
     dock.querySelector('[data-count]').textContent = fixed.size === order.length ? 'All fixed' : fixed.size ? `${fixed.size} of ${order.length} fixed` : 'Six things are broken';
-    dock.querySelector('[data-reset]').hidden = !fixed.size; onChange?.(fixed);
+    dock.querySelector('[data-reset]').hidden = !fixed.size;
   }
   dock.innerHTML = `<p data-count></p><ul>${order.map(k => `<li><button class="moves" data-fix="${k}" aria-pressed="false" aria-label="${faults[k].name}" title="${faults[k].name}">${icon(faults[k].icon, 34)}<i>${icon('check', 14)}</i></button></li>`).join('')}</ul><button class="again" data-reset hidden>${icon('undo', 20)}<span>Break it again</span></button>`;
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-fix]'); if (b) { const k = b.dataset.fix; set(k, !fixed.has(k)); return; }
     if (e.target.closest('[data-reset]')) { clearTimeout(wake); [...fixed].forEach(k => parts[k].set(false)); fixed.clear(); tag.hidden = true; say.textContent = 'Everything is broken again.'; paint(); dock.querySelector('[data-fix]').focus({preventScroll: true}); }
   });
-  narrow.addEventListener('change', build); addEventListener('resize', () => { if (tag) tag.hidden = true; });
+  narrow.addEventListener('change', build, {signal}); addEventListener('resize', () => { if (tag) tag.hidden = true; }, {signal});
   build(); paint();
 }

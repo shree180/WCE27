@@ -74,7 +74,7 @@ test('the web root serves only public assets and uses a restrictive content poli
   for (const path of ['/server/index.mjs', '/assets/..%2f..%2fserver/index.mjs', '/data/localworks.sqlite', '/.env']) {
     assert.equal((await fetch(origin + path)).status, 404);
   }
-  const head = await fetch(origin + '/assets/anek-latin.woff2', { method: 'HEAD' });
+  const head = await fetch(origin + '/fonts/familjen-latin.woff2', { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('content-type'), 'font/woff2');
   assert.equal(await head.text(), '');
@@ -399,7 +399,7 @@ test('static code is compressed only for clients that accept gzip, including HEA
 
 test('unchanged static files are revalidated without sending them again', async t => {
   const { origin } = await serve(t, {databasePath: ':memory:'})
-  for (const path of ['/booking.js', '/assets/anek-latin.woff2']) {
+  for (const path of ['/booking.js', '/fonts/familjen-latin.woff2']) {
     const get = (headers = {}, method = 'GET') => fetch(origin + path, { method, headers })
     const first = await get()
     const etag = first.headers.get('etag')

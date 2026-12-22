@@ -1,4 +1,4 @@
-"""Renders every image the concept uses. Finished files are skipped, so it can be stopped and run again."""
+"""Renders every image the app uses. Finished files are skipped, so it can be stopped and run again."""
 import subprocess, sys, os
 out = sys.argv[1]; os.makedirs(out, exist_ok=True); here = os.path.dirname(os.path.abspath(__file__))
 REG = {  # left, right, bottom, top as fractions of the frame

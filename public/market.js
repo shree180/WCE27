@@ -1,6 +1,7 @@
 import {avatar} from './account.js';
 import {calendar, dateLabel, escape as esc, trades, windowLabel} from './catalogue.js';
 import {icon} from './icons.js';
+import {jobBand} from './wall.js';
 
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
 const warning='<p class="error" role="alert" hidden></p>';
@@ -9,7 +10,7 @@ const action=(type,label,style='btn',id='',accessibleName='')=>
   `<button type="button" class="${style}" data-do="${type}" data-id="${esc(id)}"${accessibleName?' aria-label="'+esc(accessibleName)+'"':''}>${label}</button>`;
 const when=b=>dateLabel(b.date)+' · '+windowLabel[b.window]+' IST';
 function reputation(w){
-  const score=w.reviewCount?`<b class="mk-rating">${icon('star',16)}${w.rating.toFixed(1)}</b> · ${count(w.reviewCount,'review')}`:'No reviews yet';
+  const score=w.reviewCount?`<b class="mk-rating">${icon('star',16)}${w.rating.toFixed(1)}</b> <span>${count(w.reviewCount,'review')}</span>`:'No reviews yet';
   return `<span class="mk-stats">${score}${w.experience==null?'':`<span>${w.experience===0?'Under 1 year':count(w.experience,'year')} experience</span>`}</span>`;
 }
 export function showWorker(ui,id,cta='',onAction){
@@ -33,17 +34,17 @@ const breakdown=bid=>`<div class="bid-lines">
 </div>`;
 function bidForm(b){
   const bid=b.bids[0];
-  if(bid)return `<h1>Bid sent</h1>${breakdown(bid)}<p>Wait for the customer to select your bid and approve the quote before you start work.</p>
-    ${action('withdrawBid','Withdraw bid','btn secondary')}`;
-  return `<h1>Place a bid</h1>
-    <p>Include the full cost of the repair. Only the customer sees your bid.</p>
-    <form id="bid-form">
+  if(bid)return `<div class="mk-lead"><h1>Bid sent</h1><p>Wait for the customer to select your bid and approve the quote before you start work.</p></div>
+    <div class="mk-list"><div class="sheet mk-sent">${breakdown(bid)}${action('withdrawBid','Withdraw bid','btn secondary')}</div></div>`;
+  return `<div class="mk-lead"><h1>Place a bid</h1>
+    <p>Include the full cost of the repair. Only the customer sees your bid.</p></div>
+    <form id="bid-form" class="sheet">
       <label>Work included<textarea name="scope" maxlength="200" required rows="2">${esc(b.task)}</textarea></label>
       <div class="bid-pair">
         <label>Labour (₹)<input required name="labour" inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}"></label>
         <label>Parts (₹)<input required name="parts" inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" value="0"></label>
       </div>
-      <div class="bid-total"><strong>Total</strong><output aria-live="polite">—</output></div>
+      <div class="bid-total"><strong>Total</strong><output class="none" aria-live="polite">Enter amounts</output></div>
       ${warning}<button class="btn" type="submit">Send bid</button>
     </form>`;
 }
@@ -65,41 +66,39 @@ export function directory(b,workers){
   const rows=bidding?b.bids.map(bid=>({w:lookup.get(bid.workerId),bid})):b.eligibleIds.map(id=>({w:lookup.get(id)}));
   const people=rows.filter(entry=>entry.w);
   const lastEvent=b.events.at(-1)?.type;
-  if(expired)return `<h1>Choose another time</h1><p>The visit window has started. Update it to find available workers.</p>${action('reschedule','Change visit time')}`;
-  return `<h1>${bidding?(people.length?'Compare bids':'Open for bids'):'Choose a worker'}</h1>
+  if(expired)return `<div class="mk-lead"><h1>Choose another time</h1><p>The visit window has started. Update it to find available workers.</p>${action('reschedule','Change visit time')}</div>`;
+  return `<div class="mk-lead"><h1>${bidding?(people.length?'Compare bids':'Open for bids'):'Choose a worker'}</h1>
     ${['decline','withdraw'].includes(lastEvent)?'<p class="mk-alert">Your previous invitation wasn’t accepted. Choose another worker or invite bids.</p>':''}
     ${bidding?`<p>${people.length?'Choose one bid, then review and approve the quote.':'Available '+trades[b.trade].person+'s in Shivaji Nagar can send you an estimate.'}</p>`:''}
     ${people.length?`<div class="mk-list-heading">
       <h2>${bidding?count(people.length,'bid'):count(people.length,'worker')+' available'}</h2>
       ${bidding?'':action('openBids','Invite bids','text-link')}
     </div>`:''}
+    ${bidding?action('closeBids','Close bidding and choose directly','text-link'):''}</div>
     <div class="mk-list">${people.map(({w,bid})=>workerRow(w,bid,b.eligibleIds.includes(w.id))).join('')||
-      `<div class="mk-empty">
+      `<div class="mk-empty sheet state">${icon(bidding?'bell':'door',84)}
         <h2>${bidding?'Waiting for the first bid':'No workers available for this time'}</h2>
         <p>${bidding?'Bids will appear here and in My bookings.':'Try another time or invite bids to reach workers as they become available.'}</p>
         ${bidding?'':action('openBids','Invite bids')}</div>`}
-    </div>
-    ${bidding?action('closeBids','Close bidding and choose directly','text-link'):''}`;
+    </div>`;
 }
 
 export function marketView(main,b,state,ui){
   const customer=state.actor.role==='customer', bidding=b.stage==='BIDDING';
   const worker=id=>state.workers.find(w=>w.id===id);
   const visit=`<aside class="mk-visit">
-    <div><h2>${esc(b.task)}</h2>
-      <p>${when(b)}</p><p>${esc(b.area)}, ₹0 visit fee</p>
-      <small>${b.trade} · ${esc(b.id)}</small>
-    </div>
     ${!b.description?'':customer?`<details class="mk-disclosure">
-      <summary>Job description ${icon('chevron-right',16)}</summary>
+      <summary>Job description ${icon('down',20)}</summary>
       <p class="mk-description">${esc(b.description)}</p>
     </details>`:`<p class="mk-description">${esc(b.description)}</p>`}
+    <small>₹0 visit fee. ${b.trade} request ${esc(b.id)}</small>
     ${customer?`<div class="mk-manage">${b.startAt<=Date.now()?'':action('reschedule','Change time','text-link')}${action('cancel','Cancel request','text-link')}</div>`:''}
   </aside>`;
   main.innerHTML=`<section class="market">
-    <a class="back" href="${customer?'#bookings':'#home'}">${icon('arrow-left',17)}${customer?'My bookings':'Jobs'}</a>
-    <div class="mk-layout">${visit}
+    ${jobBand(b,`<a class="back" href="${customer?'#bookings':'#home'}">${icon('back',20)}${customer?'My bookings':'Jobs'}</a>`)}
+    <div class="mk-layout wrap${customer?'':' mk-bidder'}">
       <div class="mk-content">${customer?directory(b,state.workers):bidForm(b)}
+        ${visit}
         ${warning}
       </div>
     </div>
@@ -154,7 +153,9 @@ export function marketView(main,b,state,ui){
   form.oninput=()=>{
     form.dataset.dirty='true';
     const total=Number(labour.value)+Number(parts.value);
-    form.querySelector('output').value=labour.value&&parts.value&&Number.isInteger(total)?money(total):'—';
+    const output=form.querySelector('output'), ready=labour.value&&parts.value&&Number.isInteger(total);
+    output.value=ready?money(total):'Enter amounts';
+    output.classList.toggle('none',!ready);
   };
   form.onsubmit=async e=>{
     e.preventDefault();

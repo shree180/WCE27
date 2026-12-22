@@ -1,135 +1,20 @@
-/* Optional leak location guide */
-dialog.tap-picker {
-  box-sizing: border-box;
-  width: min(460px, 100%);
-  max-width: 100%;
-  max-height: calc(100dvh - 24px);
-  margin: auto;
-  padding: 20px 24px 24px;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  overscroll-behavior: contain;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--white);
-  color: var(--ink);
-  box-shadow: var(--lift);
-}
-.tap-picker::backdrop { background: var(--shade) }
-.tap-picker .tap-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin: 0 -8px 8px 0;
-}
-.tap-picker h2 {
-  margin: 0;
-  font-size: clamp(1.25rem, 5.75vw, 1.5rem);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.tap-picker button {
-  min-height: 44px;
-  border: none;
-  border-radius: var(--radius);
-  background: none;
-  color: inherit;
-  transition: background-color 120ms;
-}
-.tap-picker .tap-close {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  flex: none;
-  width: 44px;
-}
-.tap-picker .tap-figure { margin-bottom:16px; background:var(--zinc); border-radius:var(--radius); }
-.tap-picker .tap-figure svg { display:block; width:min(100%, 300px, 46dvh); margin:auto; }
-.tap-picker .tap-figure path { fill:var(--white); stroke:var(--ink); stroke-width:2.5; stroke-linejoin:round; transition:fill .15s; }
-.tap-picker .tap-figure .tap-drip { opacity:0; fill:var(--ink); stroke:none; }
-.tap-picker:has(#tap-spout:checked) [data-part=spout] path,
-.tap-picker:has(#tap-handle:checked) [data-part=handle] path,
-.tap-picker:has(#tap-base:checked) [data-part=base] path { fill:var(--change-flash); }
-.tap-picker:has(#tap-spout:checked) .tap-drip { opacity:1; }
-.tap-picker label {
-  cursor:pointer;
-  touch-action:manipulation;
-  display:flex;
-  align-items:center;
-  font-weight:600;
-}
-.tap-picker .tap-choices {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 44%)), 1fr));
-}
-.tap-picker .tap-choices label {
-  gap: 8px;
-  padding: 8px 12px;
-  min-height: 48px;
-  border: 1px solid var(--field);
-  border-radius: var(--radius);
-  line-height: 1.35;
-  transition: border-color 120ms;
-}
-.tap-picker .tap-choices label:has(:checked) {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-.tap-picker .tap-choices input {
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  cursor: pointer;
-  accent-color: var(--ink);
-}
-.tap-picker .tap-choices label:has(:focus-visible),
-.tap-picker button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.tap-picker .tap-preview { margin-block: 16px }
-.tap-picker .tap-preview p {
-  color: var(--muted);
-  margin: 0;
-  font-size: .9375rem;
-  line-height: 1.45;
-}
-.tap-picker:has(:checked) .tap-preview p:first-child { color: var(--ink) }
-.tap-picker .tap-preview .tap-warning { margin-top: 4px; font-size: .875rem }
-.tap-picker :is(.tap-add, .tap-edit) {
-  width: 100%;
-  min-height: 48px;
-  padding: 12px;
-  font-weight: 650;
-}
-.tap-picker .tap-add { background: var(--ink); color: var(--white); border-radius: var(--radius) }
-.tap-picker .tap-add:disabled {
-  background: var(--zinc);
-  color: var(--muted);
-  cursor: default;
-}
-.tap-picker .tap-edit { margin-top: 4px; text-decoration: underline }
-@media (hover: hover) {
-  .tap-picker .tap-close:hover { background: var(--zinc) }
-  .tap-picker .tap-choices label:hover { border-color: var(--ink) }
-  .tap-picker .tap-add:enabled:hover { background: var(--ink-hover) }
-}
-@media (max-width: 500px) {
-  dialog.tap-picker {
-    margin: auto auto 0;
-    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  dialog.tap-picker[open] { animation: tap-open 200ms cubic-bezier(.2,.75,.3,1) }
-}
-@keyframes tap-open {
-  from { transform: translateY(18px); opacity: 0 }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tap-picker *, .tap-picker *::after { transition: none }
-}
+/* The optional guide to where a tap leaks. */
+.tap-picker{width:min(480px,100% - 28px);max-height:min(94dvh,860px);overflow-wrap:anywhere}
+.tap-picker .tap-heading h2{font-size:clamp(1.6rem,5vw,2rem)}
+.tap-figure{border-radius:var(--r);background:var(--wall);margin-bottom:12px}
+.tap-figure svg{display:block;width:min(100%,300px,40dvh);margin:auto}
+.tap-figure path{fill:#dcae4a;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;transition:fill 180ms}
+.tap-figure .tap-counter{stroke:var(--ink);stroke-width:8;stroke-linecap:round}
+.tap-figure .tap-drip{opacity:0;fill:#dff7f5;stroke:none}
+.tap-picker:has(#tap-spout:checked) [data-part=spout] path,.tap-picker:has(#tap-handle:checked) [data-part=handle] path,.tap-picker:has(#tap-base:checked) [data-part=base] path{fill:var(--chilli);stroke:#fff}
+.tap-picker:has(#tap-spout:checked) .tap-drip{opacity:1}
+.tap-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tap-choices label{position:relative;display:grid;align-items:center;min-height:56px;padding:8px 16px;border-radius:var(--r);background:var(--ceramic);line-height:1.2;transition:background-color 160ms}
+.tap-choices label:has(:checked){background:var(--marigold)}.tap-choices label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.tap-choices input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+@media(hover:hover){.tap-choices label:not(:has(:checked)):hover{background:#e0e9e6}}
+.tap-preview{min-height:3.1em;padding:12px 0;font-weight:600;line-height:1.4}.tap-warning{color:var(--chilli-deep)}
+.tap-picker .btn+.btn:not([hidden]){margin-top:8px}
+@media(max-width:760px){.tap-picker{width:100%;max-width:100%;margin:auto 0 0;padding:20px var(--gut) max(20px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0}}
+@media(max-height:640px){.tap-figure svg{width:min(100%,220px,32dvh)}}
+@media(forced-colors:active){.tap-choices label{border:1px solid ButtonText}.tap-choices label:has(:checked){outline:3px solid Highlight}}

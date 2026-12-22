@@ -20,8 +20,7 @@ const {once}=require('node:events');
    await page.waitForSelector('#query');
    await page.evaluate(()=>document.fonts.ready);
    const fonts=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name).filter(name=>/woff2/.test(name)));
-   assert.ok(fonts.length&&fonts.every(name=>/anek-latin/.test(name)),'Devanagari font waits until it is needed');
-   assert.equal(await page.evaluate(()=>document.getAnimations().length),0,'Nothing moves on its own');
+   assert.ok(fonts.length&&fonts.every(name=>/familjen-latin/.test(name)),'Devanagari and Vietnamese fonts wait until they are needed');
 
    // Search by keyboard, clear, and dismiss.
    await page.focus('#query');
@@ -65,15 +64,16 @@ const {once}=require('node:events');
 
    for(const width of [320,390,580,760,761,768,900,1024,1200,1366,1600,1920]){
      await page.setViewportSize({width,height:880});
-     const bad=await page.evaluate(()=>[...document.querySelectorAll('main,.mast,.intro-copy,.search,.trade-row,.trade-row li,.ways,.slip,.slip table,.handoffs,.answers,.work-invite')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className||el.tagName));
+     const bad=await page.evaluate(()=>[...document.querySelectorAll('main,.mast,.pitch,.search,.dock,.trade-row,.trade-row li,.steps,.slip,.slip table,.when-copy,.people li,.answers,.foot')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className||el.tagName));
      assert.deepEqual(bad,[],'Layout at '+width+': '+bad);
    }
    const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
    await phone.goto(url);
    await phone.waitForSelector('#query');
+   assert.equal(await phone.evaluate(()=>document.getAnimations().length),0,'Nothing moves when reduced motion is on');
    const search=await phone.locator('.search').boundingBox();
    assert.ok(search.y+search.height<500,'Search is in the first screen on a phone');
-   const small=await phone.evaluate(()=>[...document.querySelectorAll('.mast a,.mast button,.trade-row a,.slip button:not([hidden]),.answers summary,.foot a,.foot button')].filter(el=>el.checkVisibility()&&el.getBoundingClientRect().height<43.5).map(el=>el.textContent));
+   const small=await phone.evaluate(()=>[...document.querySelectorAll('.mast a,.mast button,.dock button,.trade-row a,.pick button,.people button,.slip button:not([hidden]),.answers summary,.foot a,.foot button')].filter(el=>el.checkVisibility()&&el.getBoundingClientRect().height<43.5).map(el=>el.textContent));
    assert.deepEqual(small,[],'Touch targets');
    for(const [trade,title] of [['Plumbing','Leaking tap'],['Electrical','Fan installation'],['Carpentry','Cupboard repair']]){
      await phone.locator('[data-trade='+trade+']').getByText(title,{exact:true}).tap();

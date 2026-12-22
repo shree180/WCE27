@@ -20,7 +20,7 @@ async function check() {
     const findings = []
     async function fit(name) {
       const overflow = await page.evaluate(() => {
-        const selectors = 'main,header,footer,dialog[open],.intro-copy,.trade-row,.trade-row li,.handoffs li,.slip,.work-invite,.mast,.bk-prices,.bk-actions,.mk-worker,.mk-list-heading,.mk-content,.rq-option,.rq-fields,.bk-paper,.bk-record'
+        const selectors = 'main,header,footer,dialog[open],.pitch,.dock,.trade-row,.trade-row li,.steps li,.people li,.when-copy,.slip,.work>div,.answers,.mast,.bk-prices,.bk-actions,.mk-worker,.mk-list-heading,.mk-content,.rq-option,.rq-fields,.bk-paper,.bk-record'
         return [...document.querySelectorAll(selectors)].filter(e => e.scrollWidth > e.clientWidth + 2)
           .map(e => (e.className || e.tagName) + ': ' + e.scrollWidth + ' / ' + e.clientWidth)
       })

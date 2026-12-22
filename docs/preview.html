@@ -5,27 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LocalWorks · Screen gallery</title>
 <style>
-@font-face{font-family:Anek;src:url(../public/assets/anek-latin.woff2);font-weight:400 800;font-stretch:75% 100%}
+@font-face{font-family:Familjen;src:url(../public/fonts/familjen-latin.woff2);font-weight:400 700}
 *{box-sizing:border-box}
-body{margin:0;background:white;font:16px/1.5 Anek,system-ui,sans-serif;color:#1a1d1f}
-header{background:#5f1a1b;color:white;padding-block:32px}
+body{margin:0;background:white;font:16px/1.5 Familjen,system-ui,sans-serif;color:#04282c}
+header{background:#006b6a;color:white;padding-block:32px}
 .wrap,main{width:min(1360px,92vw);margin:auto}
 h1,h2,p{margin:0}
-h1,h2{font-weight:750;font-stretch:82%;line-height:1.1}
-header p{color:#f3dedd}
+h1,h2{font-weight:700;letter-spacing:-.045em;line-height:1}
+header p{color:#d6ebe8}
 h1{font-size:clamp(2rem,5vw,3.4rem)}
 h2{font-size:clamp(1.6rem,3vw,2.2rem)}
 a{color:inherit}
-p{margin:10px 0 18px;color:#545b5f}
+p{margin:10px 0 18px;color:#486568}
 nav,header div div{display:flex;gap:4px 22px;flex-wrap:wrap}
 nav{padding-top:18px}
-a,summary{font-weight:620;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+a,summary{font-weight:600;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
-section{border-bottom:1px solid #d5dbdb;padding:32px 0}
+section{border-bottom:1px solid #d3dedb;padding:32px 0}
 figure{margin:0;display:grid;gap:20px;align-items:start;grid-template-columns:minmax(0,3fr) minmax(260px,1fr)}
 figure a,details a{display:grid;gap:10px;text-decoration:none}
 figure a:hover span,details a:hover span{text-decoration:underline}
-img{display:block;width:100%;border:1px solid #d5dbdb;border-radius:4px}
+img{display:block;width:100%;border:1px solid #d3dedb;border-radius:14px}
 #home figure img{max-height:820px;object-fit:cover;object-position:center top}
 .mobile{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:38px 20px}
 .mobile img{max-height:680px;object-fit:cover;object-position:top}
@@ -51,12 +51,12 @@ details a{max-width:320px}
 <a href="#revision">Review a price change</a>
 <a href="#receipt">Work receipt</a><a href="#more">More screens</a></nav>
 <section id="home">
-<h2>Customer home</h2><p>Search by task or choose from the index of repairs.</p>
+<h2>Customer home</h2><p>Tap something broken, search, or choose from the 15 repairs.</p>
 <figure><a href="screens/home-1440.png"><img loading="eager" src="screens/home-1440.png" alt="Customer home at 1440 px"><span>Customer home at 1440 px</span></a><a href="screens/home-390.png"><img loading="eager" src="screens/home-390.png" alt="Customer home at 390 px"><span>Customer home at 390 px</span></a></figure>
 <details><summary>Small phone · 320 px</summary><a href="screens/home-320.png"><img loading="eager" src="screens/home-320.png" alt="Customer home at 320 px"><span>Customer home at 320 px</span></a></details>
 </section>
 <section id="request">
-<h2>Request a visit</h2><p>Pick a day and time. The visit costs ₹0.</p>
+<h2>Request a visit</h2><p>Pick a day and time. The light on the wall follows. The visit costs ₹0.</p>
 <figure><a href="screens/request-1440.png"><img loading="lazy" src="screens/request-1440.png" alt="Request a visit at 1440 px"><span>Request a visit at 1440 px</span></a><a href="screens/request-390.png"><img loading="lazy" src="screens/request-390.png" alt="Request a visit at 390 px"><span>Request a visit at 390 px</span></a></figure>
 <details><summary>Small phone · 320 px</summary><a href="screens/request-320.png"><img loading="lazy" src="screens/request-320.png" alt="Request a visit at 320 px"><span>Request a visit at 320 px</span></a></details>
 </section>
