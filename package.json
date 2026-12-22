@@ -9,6 +9,7 @@
     "test": "node --test tests/*.test.mjs",
     "browser:access": "node scripts/access-browser.cjs",
     "browser:home": "node scripts/home-browser.cjs",
+    "browser:worst": "node scripts/worst-case-browser.cjs",
     "browser": "node scripts/browser.cjs",
     "check": "node scripts/check.mjs"
   }

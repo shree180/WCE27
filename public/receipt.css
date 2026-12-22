@@ -1,30 +1,19 @@
 /* An itemised estimate and the accepted work record share one paper format. */
-.bk-paper {
-  position:relative; background:var(--white); border:1px solid var(--line);
-  border-top:4px solid var(--accent); border-radius:5px;
-  padding:clamp(18px,4.75cqi,34px); box-shadow:var(--surface-shadow)
-}
-.bk-receipt { border-top-color:var(--success) }
-.bk-paper::after {
-  position:absolute;content:"";height:9px;bottom:-8px;left:0;right:0;
-  background:linear-gradient(135deg,var(--white) 48%,transparent 50%) 0 0/16px 10px,
-    linear-gradient(-135deg,var(--white) 48%,transparent 50%) 0 0/16px 10px;
-  filter:drop-shadow(0 1px 0 var(--line))
-}
+.bk-paper { background:var(--white);border:1px solid var(--field);border-radius:var(--radius);padding:clamp(18px,4.75cqi,34px) }
 .bk-stamp,.bk-stamp strong,.bk-saved,.bk-summary,.bk-signatures p,.bk-rating { display:flex;align-items:center;gap:8px }
-.bk-stamp { justify-content:space-between; padding-bottom:16px; border-bottom:1px dashed var(--outline); margin-bottom:20px }
-.bk-stamp strong { font:800 1.1rem var(--display);letter-spacing:-.05em }
-.bk-stamp>span { font:.85rem/1.4 ui-monospace,Consolas,monospace; text-align:right;color:var(--muted) }
+.bk-stamp { justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:20px }
+.bk-stamp strong { font-weight:800;font-stretch:88%;font-size:1.15rem;color:var(--oxide) }
+.bk-stamp>span { font-size:.95rem;line-height:1.3;text-align:right;color:var(--muted) }
 .bk-paper .bk-header { margin-bottom:14px }
-.bk-paper h1 { font-size:clamp(1.4rem,5cqi,1.9rem);letter-spacing:-.045em }
+.bk-paper h1 { font-size:clamp(1.4rem,5cqi,1.9rem) }
 .bk-summary { flex-wrap:wrap;gap:12px;margin-bottom:14px }
-.bk-summary strong { font:780 clamp(2.2rem,7.7cqi,3.2rem)/1.1 var(--display);letter-spacing:-.055em }
-.bk-delta { display:inline-block;color:var(--change-ink);background:var(--change);border-radius:8px;font-weight:720;font-size:1rem;padding:3px 9px }
+.bk-summary strong { font-weight:750;font-stretch:80%;font-size:clamp(2.7rem,9.5cqi,4.2rem);line-height:1 }
+.bk-delta { display:inline-block;color:var(--change-ink);background:var(--change);border-radius:2px;font-weight:700;font-size:1.05rem;padding:3px 9px }
 .bk-scope { display:grid;gap:12px;margin:14px 0;font-size:.95rem }
 .bk-scope dt { font-size:.86rem;font-weight:550;color:var(--muted);margin-bottom:2px }
-.bk-scope dd { white-space:pre-wrap }
-.bk-reason,.bk-scopes { background:var(--quiet);padding:12px 14px;border-radius:10px }
-.bk-reason dt { display:flex;align-items:center;gap:6px;font-weight:620;color:var(--ink) }
+/* Only text keeps its line breaks. On a parent list, pre-wrap would print the template's own newlines. */
+.bk-scope dd:not(:has(dl)) { white-space:pre-wrap }
+.bk-scopes { padding:12px 14px;border-radius:2px }
 .bk-scopes { background:var(--change) }
 .bk-scopes dl>div+div { margin-top:8px }
 .bk-prices { width:100%;border-spacing:0;border-collapse:collapse;font-size:1rem;text-align:right;font-variant-numeric:tabular-nums;line-height:1.4 }
@@ -37,13 +26,12 @@
 .bk-prices tr>*:nth-last-child(2):not(:first-child) { color:var(--muted) }
 .bk-prices .bk-changed { background:var(--change) }
 .bk-prices .bk-changed :is(th,td:last-child) { font-weight:730 }
-.bk-prices tfoot { border-top:1px dashed var(--outline);font-size:1.16em }
+.bk-prices tfoot { border-top:1px solid var(--ink);font-size:1.2em }
 .bk-prices tfoot :is(td,th) { font-weight:760;padding-top:12px }
 .bk-prices tfoot td:last-child { color:var(--ink) }
-.bk-page .bk-notice { margin:22px 0 0;color:var(--muted) }
-.bk-notice svg { color:var(--ink) }
+.bk-page .bk-notice { margin:20px 0 0;font-weight:600 }
 .bk-paper .bk-saved { font-size:.92rem;font-weight:650;color:var(--success);margin-bottom:8px }
-.bk-signatures { border-top:1px dashed var(--field);margin-top:14px;padding:18px 0;font-size:.94rem }
+.bk-signatures { border-top:1px solid var(--line);margin-top:14px;padding:18px 0;font-size:.94rem }
 .bk-signatures p { align-items:flex-start }
 .bk-signatures svg { margin-top:2px;color:var(--success) }
 .bk-signatures time { display:block;margin-top:3px }
@@ -55,7 +43,7 @@
 .bk-stars { display:flex;margin-top:10px }
 .bk-stars label { cursor:pointer;display:grid;place-items:center;width:46px;height:46px;color:var(--muted);position:relative }
 .bk-stars input { position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0 }
-.bk-stars label:has(input:focus-visible) { outline:3px solid var(--accent);border-radius:8px }
+.bk-stars label:has(input:focus-visible) { outline:3px solid var(--ink);border-radius:var(--radius) }
 .bk-stars label:has(:checked) svg,.bk-stars label:has(~ label input:checked) svg,.bk-rating svg { fill:var(--star);color:var(--star-edge) }
 .bk-review .bk-small { margin-top:-12px }
 @media(prefers-reduced-motion:no-preference) {
@@ -71,14 +59,13 @@
   .bk-prices { font-size:.95rem }
   .bk-prices :is(th,td) { padding:5px 4px }
   .bk-prices thead { font-size:.81rem }
-  .bk-reason,.bk-scopes { padding:8px 10px }
+  .bk-scopes { padding:8px 10px }
   .bk-scope { margin:10px 0 }
   .bk-summary { margin-bottom:8px }
   .bk-page .bk-notice { margin-top:16px;font-size:.875rem }
   .bk-actions { margin-top:12px }
 }
 @container(max-width:19rem) {
-  .bk-stamp img { width:18px;height:18px }
   .bk-stamp>span { max-width:48% }
   .bk-prices { font-size:.87rem }
   .bk-prices :is(td,th) { padding:4px 2px }
@@ -91,13 +78,12 @@
   .bk-stars label:has(input:checked) { outline:2px solid Highlight }
 }
 @media print {
-  .bk-receipt { --ink:black; --muted:black; --success:black; --accent:black; --field:gray; --outline:gray; --quiet:white }
+  .bk-receipt { --ink:black; --muted:black; --success:black; --oxide:black; --field:gray }
   @page { margin:15mm }
   body:has(.bk-receipt) :is(#header,#footer,#toast,.bk-line,.bk-actions,.bk-options,.bk-review,.bk-record,.skip) { display:none!important }
   .bk-page,.bk-panel,.bk-grid,.bk-decision { display:block;container-type:normal;padding:0 }
   #main.wrap { width:100% }
-  .bk-receipt { box-shadow:none;border:1px solid var(--field);break-inside:avoid }
-  .bk-paper::after { display:none }
+  .bk-receipt { border:1px solid var(--field);break-inside:avoid }
 }
 /* Keep both choices within reach while reading a long estimate. */
 .bk-grid[data-stage=QUOTED][data-role=customer] .bk-decision>.bk-actions {
@@ -117,8 +103,6 @@
   .bk-grid[data-stage=QUOTED] .bk-prices :is(th,td) { padding-block:3px }
   .bk-grid[data-stage=QUOTED] .bk-scope { margin-block:5px;gap:6px }
   .bk-grid[data-stage=QUOTED] .bk-scope>div:not(.bk-scopes) { display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:.88rem }
-  .bk-grid[data-stage=QUOTED] .bk-scope .bk-reason { padding:6px }
-  .bk-grid[data-stage=QUOTED] .bk-scope .bk-reason svg { display:none }
   .bk-grid[data-stage=QUOTED] .bk-notice { margin-top:12px }
   .bk-grid[data-stage=QUOTED][data-role=customer] .bk-decision>.bk-actions { padding-top:3px }
 }

@@ -1,141 +1,121 @@
-import {catalogue,popular} from './catalogue.js';
+import {catalogue,serviceURL,trades} from './catalogue.js';
 import {icon} from './icons.js';
 
-const route=item=>'#request/'+item.trade+'/'+catalogue.indexOf(item);
-const featured=[...popular,...catalogue.filter(item=>!popular.includes(item))];
-const points=[['cupboard','Cupboard repair'],['pendant','Light fitting'],['sink','Leaking tap']];
+const photos={
+  Plumbing:['repair','Hands refitting a kitchen tap'],
+  Electrical:['electrical','A screwdriver tightening a wall socket'],
+  Carpentry:['carpentry','A screw going into a door hinge']
+};
+const money=n=>'₹'+n.toLocaleString('en-IN');
 
-export function repairRoom(){
-  return `<div class="workroom" role="group" aria-label="Choose a repair in the kitchen">
-    <img src="/assets/workroom-640.webp" srcset="/assets/workroom-640.webp 640w, /assets/workroom-1280.webp 1280w"
-      sizes="(max-width: 650px) 79vw, (max-width: 1380px) 44vw, 610px"
-      width="640" height="512" fetchpriority="high" alt="">
-    ${points.map(([position,name])=>{
-      const item=catalogue.find(item=>item.task===name);
-      return `<a class="repair-point ${position}" aria-label="${name}" href="${route(item)}">
-        ${icon('plus',19)}<span>${name}</span>
-      </a>`;
-    }).join('')}
+// Every repair is one plain link, so nobody has to open a menu to see what's covered.
+function repairIndex(){
+  return Object.keys(trades).map(trade=>{
+    const [file,alt]=photos[trade];
+    return `<section class="trade-row" data-trade="${trade}" aria-labelledby="trade-${trade}">
+      <h3 id="trade-${trade}">${trade}</h3>
+      <ul>${catalogue.filter(item=>item.trade===trade).map(item=>
+        `<li><a href="${serviceURL(item)}">${item.task}</a></li>`).join('')}
+        <li><a class="other" href="#request/${trade}/custom">Another ${trade.toLowerCase()} repair</a></li>
+      </ul>
+      <img src="/assets/${file}-sm.webp" srcset="/assets/${file}-sm.webp 512w, /assets/${file}.webp 960w"
+        sizes="(max-width:760px) 34vw, 300px" width="512" height="320" loading="lazy" alt="${alt}">
+    </section>`;
+  }).join('');
+}
+
+const steps=[
+  ['you','You','request a visit','Pick the repair, a day and a two-hour window. The visit is free.'],
+  ['worker','The worker','accepts','You’ll see their name, experience and reviews before they come.'],
+  ['worker','The worker','sends a quote','Labour and parts are listed separately, with the work each one covers.'],
+  ['you','You','approve or decline','Nothing starts until you approve. A changed quote needs a fresh approval.'],
+  ['worker','The worker','marks the job done','Only work on the approved quote can be marked done.'],
+  ['you','You','check and confirm','You both keep the same receipt. Pay the worker directly.']
+];
+
+const questions=[
+  ['Does the visit cost anything?','No. The visit fee is ₹0. You only agree to a repair price when you approve the itemised quote. Arrange payment directly with the worker.'],
+  ['What if no one is available?','Choose another time or invite bids so workers can respond as they become available. You can also cancel the request from My bookings.'],
+  ['Who can see my job details?','Invited workers and eligible bidders see the task, neighbourhood, visit time and public description. Your private note goes to the booked worker only.'],
+  ['What happens after the repair?','Your worker marks the job done. Check the repair, confirm completion and save the shared receipt. You can then leave a review.'],
+  ['What if there’s a problem?','Open the booking and choose Pause booking. Use Visit messages to discuss the issue. The person who paused the job can resume it.']
+];
+
+const example={labour:[500,500],parts:[150,200]};
+const sum=i=>example.labour[i]+example.parts[i];
+const outcomes={
+  waiting:'Work is on hold until you decide.',
+  approved:`Approved. The worker can carry on at ${money(sum(1))}.`,
+  declined:'Declined. Work stays on hold until you approve another quote.'
+};
+function exampleQuote(){
+  const row=(name,[before,after])=>`<tr${before===after?'':' class="changed"'}><th scope="row">${name}</th><td>${money(before)}</td><td>${money(after)}</td></tr>`;
+  return `<div class="slip" data-decision="waiting">
+    <div class="slip-head"><strong>Leaking tap</strong><span>Example quote</span></div>
+    <table>
+      <caption class="visually-hidden">Example of a revised quote</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">Approved</th><th scope="col">Revised</th></tr></thead>
+      <tbody>${row('Labour',example.labour)}${row('Parts',example.parts)}${row('Visit fee',[0,0])}</tbody>
+      <tfoot><tr><th scope="row">Total</th><td>${money(sum(0))}</td><td>${money(sum(1))}</td></tr></tfoot>
+    </table>
+    <p class="slip-reason">Worker’s reason: new washer kit</p>
+    <p class="slip-status" role="status">${outcomes.waiting}</p>
+    <div class="slip-actions">
+      <button type="button" class="btn" data-decide="approved">Approve ${money(sum(1))}</button>
+      <button type="button" class="btn secondary" data-decide="declined">Decline revision</button>
+      <button type="button" class="btn secondary" data-decide="waiting" hidden>Reset example</button>
+    </div>
   </div>`;
 }
 
-// Keep one keyboard stop per service. The second copy only bridges the loop.
-function repairGroup(copy){
-  return `<div class="repair-group"${copy?' aria-hidden="true"':''}>${featured.map(item=>
-    `<a href="${route(item)}"${copy?' tabindex="-1"':''}>${icon(item.icon,19)}${item.task}</a>`
-  ).join('')}</div>`;
-}
-
-const questions=[
-  ['Does the visit cost anything?', 'The visit fee is ₹0. You only agree to a repair price when you approve the itemised quote. Arrange payment directly with the worker.'],
-  ['What if no one is available?', 'Choose another time or invite bids so workers can respond as they become available. You can also cancel the request from My bookings.'],
-  ['Who can see my job details?', 'Invited workers and eligible bidders see the task, neighbourhood, visit time and public description. Your private note goes to the booked worker. Use Visit messages to coordinate after booking.'],
-  ['What happens after the repair?', 'Your worker marks the job done. Check the repair, confirm completion and save the shared receipt. You can then leave a review.'],
-  ['What if there’s a problem?', 'Open the booking and choose Pause booking. Use Visit messages to discuss the issue. The person who paused the job can resume it.']
-];
-
-export function motionControl(withLabel=false){
-  return `<button class="motion-switch bare" type="button" aria-label="Pause animations" aria-controls="repair-title repair-strip">
-    ${icon('pause',18)}${icon('play',18)}${withLabel?'<span>Pause</span>':''}
-  </button>`;
-}
-
 export function homeSections(actor){
-  return `<section class="repairs" aria-labelledby="repairs-heading">
-    <div class="wrap repairs-heading">
-      <h2 id="repairs-heading">Common repairs</h2>
-      ${motionControl()}
-      <button class="text-link" data-act="catalogue" aria-haspopup="dialog">View all<span> repairs</span> ${icon('arrow-right',18)}</button>
-    </div>
-    <div class="repair-rail" id="repair-strip">
-      <div class="repair-track">${repairGroup(false)}${repairGroup(true)}</div>
-    </div>
+  return `<section class="wrap repairs" aria-labelledby="repairs-title">
+    <h2 id="repairs-title">Pick a repair</h2>
+    ${repairIndex()}
   </section>
-  <section class="wrap home-feature hiring" aria-labelledby="hire-title">
-    <div class="hiring-photo"><img src="/assets/carpentry.webp" srcset="/assets/carpentry-sm.webp 512w, /assets/carpentry.webp 960w" sizes="(max-width:760px) 90vw, 46vw" width="960" height="480" alt="A carpenter adjusting a door hinge" loading="lazy"></div>
-    <div class="feature-content">
-      <h2 id="hire-title">Two ways to hire.</h2>
-      <p>Tell us what needs work and pick a two-hour visit window in Shivaji Nagar. Then choose how to find your worker.</p>
-      <div class="hire-choice">${icon('user-round-search',25)}<div><h3>Choose a worker</h3>
-        <p>Compare experience and reviews from completed jobs. Invite one available worker for a visit.</p></div></div>
-      <div class="hire-choice">${icon('message-square-quote',25)}<div><h3>Invite bids</h3>
-        <p>Local workers send private estimates. Compare the work included, labour and parts before you choose.</p></div></div>
-      <button class="text-link" data-act="catalogue" aria-haspopup="dialog">Find your repair ${icon('arrow-right',18)}</button>
-    </div>
+  <section class="wrap ways" aria-labelledby="ways-title">
+    <h2 id="ways-title">Two ways to find a worker</h2>
+    <div><h3>Choose someone</h3>
+      <p>Compare experience and reviews from completed jobs, then invite one worker who’s free at your time.</p></div>
+    <div><h3>Ask for bids</h3>
+      <p>Open the job to local workers. Each sends a private estimate for labour and parts. You pick one.</p></div>
   </section>
   <section class="quote-band" aria-labelledby="example-title">
-    <div class="wrap home-feature">
-      <div class="feature-content">
-        <h2 id="example-title">You approve<br> every change.</h2>
-        <p>See the cost of labour and parts before work starts. If the price or the work changes, the repair pauses until you approve a new quote.</p>
-        <a class="text-link" href="#guide">How bookings work ${icon('arrow-right',18)}</a>
+    <div class="wrap">
+      <div>
+        <h2 id="example-title">The price can’t change without you</h2>
+        <p>Say the worker finds a second worn part. The job stops and you get a new quote with the changed line marked. Try it.</p>
       </div>
-      <div class="estimate-example">
-        <div class="estimate-head">${icon('receipt-text',22)}<strong>Leaking tap</strong><span>Example quote</span></div>
-        <table aria-label="Example of a revised quote">
-          <thead><tr><th scope="col">Item</th><th scope="col">Approved</th><th scope="col">Revised</th></tr></thead>
-          <tbody>
-           <tr><th scope="row">Visit fee</th><td>₹0</td><td>₹0</td></tr>
-           <tr><th scope="row">Labour</th><td>₹500</td><td>₹500</td></tr>
-           <tr><th scope="row">Parts</th><td>₹150</td><td>₹200</td></tr>
-          </tbody>
-          <tfoot><tr><th scope="row">Total</th><td>₹650</td><td>₹700</td></tr></tfoot>
-        </table>
-        <p>${icon('message-square-text',17)} New washer kit <strong>+₹50</strong></p>
-      </div>
+      ${exampleQuote()}
     </div>
   </section>
-  <section class="wrap home-feature answers" aria-labelledby="questions-title">
-    <div class="feature-content"><h2 id="questions-title">Before you book</h2></div>
+  <section class="wrap handoffs" aria-labelledby="handoffs-title">
+    <h2 id="handoffs-title">Who does what</h2>
+    <ol>${steps.map(([lane,who,does,detail])=>`<li class="${lane}">
+      <h3><b>${who}</b> ${does}</h3><p>${detail}</p></li>`).join('')}</ol>
+  </section>
+  <section class="wrap answers" aria-labelledby="questions-title">
+    <h2 id="questions-title">Before you book</h2>
     <div>${questions.map(([label,answer])=>`<details>
       <summary>${label}${icon('plus',21)}</summary><p>${answer}</p>
     </details>`).join('')}</div>
   </section>
-  ${actor?'':`<section class="wrap work-invite" aria-labelledby="work-title">
-    <div><h2 id="work-title">Work in Shivaji Nagar?</h2>
-    <p>Create a profile, set your availability and bid on repairs in your trade.</p></div>
-    <button class="btn" data-act="worker-join" aria-haspopup="dialog">Join as a worker ${icon('arrow-up-right',18)}</button>
-  </section>`}
-  <button class="back-search text-link" type="button">Back to search ${icon('arrow-right',18)}</button>`;
+  ${actor?'':`<section class="work-invite" aria-labelledby="work-title">
+    <div class="wrap"><div><h2 id="work-title">Do you fix things in Shivaji Nagar?</h2>
+    <p>Create a profile, say when you’re available and bid on repairs in your trade.</p></div>
+    <button class="btn" data-act="worker-join" aria-haspopup="dialog">Join as a worker</button></div>
+  </section>`}`;
 }
 
-let paused=false;
 export function bindHome(main){
-  const toggles=main.querySelectorAll('.motion-switch');
-  const rail=main.querySelector('.repair-rail');
-  function applyMotion(){
-    for(const toggle of toggles){
-      toggle.title=paused?'Resume animations':'Pause animations';
-      toggle.setAttribute('aria-label',toggle.title);
-      const label=toggle.querySelector('span');
-      if(label)label.textContent=paused?'Resume':'Pause';
-    }
-    main.querySelector('.repairs').classList.toggle('motion-off',paused);
-    main.querySelector('.home-intro').classList.toggle('motion-off',paused);
-  }
-  applyMotion();
-  for(const toggle of toggles)toggle.onclick=()=>{paused=!paused;applyMotion()};
-  // Hybrid touchscreens can report hover:none even when a mouse is connected.
-  rail.addEventListener('pointerenter',e=>{
-    if(e.pointerType==='mouse')rail.classList.add('pointing');
+  const slip=main.querySelector('.slip');
+  const buttons=[...slip.querySelectorAll('[data-decide]')];
+  slip.addEventListener('click',event=>{
+    const choice=event.target.closest('[data-decide]')?.dataset.decide;
+    if(!choice)return;
+    slip.dataset.decision=choice;
+    slip.querySelector('.slip-status').textContent=outcomes[choice];
+    for(const button of buttons)button.hidden=(button.dataset.decide==='waiting')===(choice==='waiting');
+    buttons.find(button=>!button.hidden).focus();
   });
-  rail.addEventListener('pointerleave',()=>rail.classList.remove('pointing'));
-  // The browser can reveal all original links in their natural order on Tab.
-  rail.addEventListener('focusin',event=>{
-    if(event.target.matches(':focus-visible')){
-      rail.classList.add('using-keys');
-      event.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
-    }
-  });
-  rail.addEventListener('focusout',e=>{
-    if(!rail.contains(e.relatedTarget)){
-      rail.scrollLeft=0;
-      rail.classList.remove('using-keys');
-    }
-  });
-  main.querySelector('.back-search').onclick=()=>{
-    const field=main.querySelector('#query');
-    field.focus({preventScroll:true});
-    field.scrollIntoView({block:'center',behavior:'instant'});
-  };
 }

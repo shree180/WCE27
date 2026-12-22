@@ -83,11 +83,11 @@ function priceDelta(next, previous) {
 }
 
 function priceTable(quote, previous, ui, { task, reasonLabel = 'Reason for change', totalLabel = 'Total' } = {}) {
-  const { escape: esc, icon } = ui
+  const { escape: esc } = ui
   const scopeChanged = previous && quote.scope !== previous.scope
   const scope = (title, value) => `<div><dt>${title}</dt><dd>${esc(value)}</dd></div>`
   const details = (quote.reason
-    ? `<div class="bk-reason"><dt>${icon('message-square-text', 17)} ${reasonLabel}</dt><dd>${esc(quote.reason)}</dd></div>` : '') +
+    ? `<div class="bk-reason"><dt>${reasonLabel}</dt><dd>${esc(quote.reason)}</dd></div>` : '') +
     (scopeChanged ? `<div class="bk-scopes bk-changed"><dt class="visually-hidden">Scope changed</dt><dd><dl>
       ${scope(previous.approved ? 'Approved work' : 'Previous work', previous.scope)}
       ${scope('Proposed work', quote.scope)}
@@ -224,9 +224,9 @@ export function bookingContent(booking, state, ui) {
   const canCancel = canReport && customer && !approvedBefore &&
     ['REQUESTED', 'UNMATCHED', 'ACCEPTED', 'QUOTED', 'TERMS_DECLINED'].includes(stage)
   const isOffer = !paused && stage === 'REQUESTED' && !customer && booking.offerId === actor.id
-  const date = `<span>${icon('calendar-days', 17)}${visitDate.format(new Date(booking.date))}</span>`
-  const time = `<span>${icon('clock', 17)}${windowLabel[booking.window]} IST</span>`
-  const area = `<span>${icon('map-pin', 17)}${esc(booking.area)}</span>`
+  const date = `<span>${visitDate.format(new Date(booking.date))}</span>`
+  const time = `<span>${windowLabel[booking.window]} IST</span>`
+  const area = `<span>${esc(booking.area)}</span>`
   const taskLabel = esc(task)
   const version = quote ? `${taskLabel} · Quote ${quote.version}` : taskLabel
   const fee = '<p class="bk-terms"><span>Visit fee</span><strong>₹0</strong></p>'
@@ -242,7 +242,7 @@ export function bookingContent(booking, state, ui) {
 
   function panel(title, body, actions = '', label = taskLabel, paper = false) {
     const header = `<header class="bk-header"><h1 tabindex="-1">${title}</h1><p class="bk-label">${label}</p></header>`
-    const summary = paper ? `<div class="bk-paper"><div class="bk-stamp"><strong><img src="/mark.svg" width="22" height="22" alt=""> LocalWorks</strong><span>Estimate · ${esc(id)}</span></div>${header}${body}</div>` : header + body
+    const summary = paper ? `<div class="bk-paper"><div class="bk-stamp"><strong>LocalWorks</strong><span>Estimate · ${esc(id)}</span></div>${header}${body}</div>` : header + body
     return `<div class="bk-decision"${isOffer ? ' data-offer' : ''}${editing ? ' hidden' : ''}>
       ${summary}
       ${actions}
@@ -279,7 +279,7 @@ export function bookingContent(booking, state, ui) {
   function completed() {
     const again = customer ? `<button type="button" class="btn" data-again="${esc(id)}">Book again</button>` : ''
     return `<div class="bk-paper bk-receipt">
-      <div class="bk-stamp"><strong><img src="/mark.svg" width="23" height="23" alt=""> LocalWorks</strong>
+      <div class="bk-stamp"><strong>LocalWorks</strong>
         <span>Work receipt<br><b>${esc(receipt.bookingId)}</b></span>
       </div>
       <header class="bk-header">
@@ -294,7 +294,7 @@ export function bookingContent(booking, state, ui) {
       </div>
       <p class="bk-caption">LocalWorks records the agreed price. Payments are handled separately.</p>
     </div>
-    <div class="bk-actions">${again}${button('print', `${icon('printer', 18)} Print / save PDF`, 'secondary')}</div>
+    <div class="bk-actions">${again}${button('print', 'Print / save PDF', 'secondary')}</div>
     ${feedback(booking.review, customer, esc(receipt.workerName), ui)}`
   }
 
@@ -333,7 +333,7 @@ export function bookingContent(booking, state, ui) {
       const delta = previous ? `<span class="bk-delta">${priceDelta(quote.total, previous.total)}</span>` : ''
       const terms = `<p class="bk-summary"><strong>${money(quote.total)}</strong>${delta}</p>` +
         priceTable(quote, previous, ui, { task, reasonLabel: customer ? `${workerName}’s reason` : 'Your reason' })
-      const hold = `<p class="bk-notice">${icon('clock', 17)} Work is on hold until ${customer ? 'you approve' : 'the customer approves'}.</p>`
+      const hold = `<p class="bk-notice">Work is on hold until ${customer ? 'you approve' : 'the customer approves'}.</p>`
       const choices = customer ? button('approve', `Approve ${money(quote.total)}`) +
         button('reject', previous ? 'Decline revision' : 'Decline quote', 'secondary') : revise
       return panel(title, terms, hold + actions(choices), version, true)
@@ -342,10 +342,10 @@ export function bookingContent(booking, state, ui) {
       <p>Work is on hold. ${approvedBefore ? 'The earlier approval no longer applies. ' : ''}${customer ? `${workerName} can send a new quote.` : 'Send a new quote to continue.'}</p>
       ${prices}`, actions(revise), version, true)
     if (stage === 'APPROVED' && quote.approved && quote.version === booking.approvedVersion) return panel('Repair approved',
-      prices, `<p class="bk-notice">${icon('circle-check', 18)} ${customer ? `${workerName} can now start the repair.` : 'Mark work done after the repair. The customer confirms completion.'}</p>` +
+      prices, `<p class="bk-notice">${customer ? `${workerName} can now start the repair.` : 'Mark work done after the repair. The customer confirms completion.'}</p>` +
       actions(customer ? '' : button('done', 'Mark work done') + revise), version, true)
     if (stage === 'WORK_REPORTED') return panel(customer ? 'Check the repair' : 'Waiting for confirmation',
-      prices, `<p class="bk-notice">${icon('circle-check', 18)} ${customer ? `${workerName} marked the work done. Confirm when it matches the approved quote.` :
+      prices, `<p class="bk-notice">${customer ? `${workerName} marked the work done. Confirm when it matches the approved quote.` :
         'You marked the work done. The customer still needs to confirm.'}</p>` +
       actions(customer ? button('confirm', 'Confirm completion') : ''), `${taskLabel} · Approved quote ${quote.version}`, true)
     return panel('Check your bookings', '<p>Refresh the booking to see the latest details.</p>', actions(navigation()))
@@ -353,18 +353,16 @@ export function bookingContent(booking, state, ui) {
 
   function record() {
     const earlier = stage === 'CANCELLED' ? quotes : quotes.slice(0, -1)
-    const photo = ['Plumbing', 'Electrical', 'Carpentry'].includes(booking.trade)
-      ? `<img class="bk-photo tool-art ${booking.trade}" width="66" height="66" alt="" src="/assets/trades.webp">` : ''
     const showVisit = !isOffer && !(!paused && (stage === 'REQUESTED' || (customer && stage === 'ACCEPTED')))
     const phone = customer && assignedId && worker?.phone && stage !== 'CANCELLED' ? worker.phone : ''
     return `<aside class="bk-record" aria-label="Booking record">
       <details class="bk-visit-info">
         <summary>Visit details ${icon('chevron-down', 18)}</summary>
-        <div class="bk-visit">${photo}<div><h2>${taskLabel}</h2><p>${esc(booking.trade)} · ${esc(id)}</p></div></div>
+        <div class="bk-visit"><h2>${taskLabel}</h2><p>${esc(booking.trade)} · ${esc(id)}</p></div>
         ${showVisit ? meta : ''}
         <dl>
-          ${worker ? `<div><dt>${assignedId ? 'Worker' : 'Invited'}</dt><dd>${customer ? `<button class="text-link" data-action="worker">${workerName} ${icon('chevron-right',15)}</button>` : workerName}</dd></div>` : ''}
-          ${phone ? `<div><dt>Call worker</dt><dd><a href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${icon('phone', 16)} ${esc(phone)}</a></dd></div>` : ''}
+          ${worker ? `<div><dt>${assignedId ? 'Worker' : 'Invited'}</dt><dd>${customer ? `<button class="text-link" data-action="worker">${workerName}</button>` : workerName}</dd></div>` : ''}
+          ${phone ? `<div><dt>Call worker</dt><dd><a href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a></dd></div>` : ''}
           ${booking.customerName && (assigned || customer) ? `<div><dt>Customer</dt><dd>${customerName}</dd></div>` : ''}
           ${showVisit && !quote ? '<div><dt>Visit fee</dt><dd>₹0</dd></div>' : ''}
         </dl>
@@ -373,12 +371,12 @@ export function bookingContent(booking, state, ui) {
           <p class="bk-note">${esc(booking.note)}</p></section>` : ''}
       </details>
       ${assignedId && (active(booking)||booking.messages?.length) ? `<details class="bk-messages">
-        <summary><span>${icon('messages-square',18)} Visit messages${booking.messages?.length?' ('+booking.messages.length+')':''}</span>${icon('chevron-down',18)}</summary>
+        <summary><span>Visit messages${booking.messages?.length?' ('+booking.messages.length+')':''}</span>${icon('chevron-down',18)}</summary>
         <p class="bk-small">Only you and ${customer?workerName:customerName} can see this conversation on LocalWorks.</p>
         <ol>${(booking.messages||[]).map(m=>`<li class="${m.role===actor.role?'mine':''}"><strong>${m.role===actor.role?'You':customer?workerName:customerName}</strong><p>${esc(m.body)}</p>${when(m.at)}</li>`).join('')}</ol>
         ${active(booking)?`<form data-command="message">
           <label>Message<textarea name="body" maxlength="500" rows="2" required placeholder="Arrange your visit"></textarea></label>
-          <button class="btn secondary" type="submit">Send message ${icon('send',16)}</button>
+          <button class="btn secondary" type="submit">Send message</button>
         </form>`:''}
       </details>`:''}
       <details class="bk-events">
@@ -412,7 +410,7 @@ export function bookingContent(booking, state, ui) {
       </section>
       ${record()}
       ${canReport ? `<div class="bk-options">
-        ${button('issue', icon('circle-alert', 17) + ' Pause booking', 'ghost')}
+        ${button('issue', 'Pause booking', 'ghost')}
         ${canCancel ? button('cancel', 'Cancel booking', 'ghost') : ''}
       </div>` : ''}
     </div>
@@ -484,11 +482,8 @@ export function renderBooking(booking, state, ui) {
   const editor = page.querySelector('.bk-quote')
   const change = page.querySelector('.bk-change')
   const schedule = page.querySelector('.bk-reschedule')
-  const photo = page.querySelector('.bk-photo')
   let pending = false
 
-  photo?.addEventListener('error', () => photo.remove(), { once: true })
-  if (photo?.complete && !photo.naturalWidth) photo.remove()
   const visit = page.querySelector('.bk-visit-info')
   visit.open = window.matchMedia('(min-width: 56rem)').matches ||
     !['QUOTED', 'COMPLETED', 'WORK_REPORTED'].includes(booking.stage)

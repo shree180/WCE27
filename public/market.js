@@ -18,8 +18,8 @@ export function showWorker(ui,id,cta='',onAction){
   ui.dialog('Worker profile',`<div class="mk-person">
     <div class="mk-overview">${avatar(w)}<div><h3>${esc(w.name)}</h3><p>${esc(w.trade)} · ${esc(w.area)}</p>${reputation(w)}</div></div>
     ${w.bio?`<p class="mk-bio">${esc(w.bio)}</p>`:''}
-    <p>${icon('briefcase-business',18)} ${count(w.completed,'repair')} completed on LocalWorks</p>
-    ${w.phone?`<a class="text-link" href="tel:${esc(w.phone)}">${icon('phone-call',19)} Call ${esc(w.phone)}</a>`:`<p class="mk-private">${icon('phone',17)} Phone number kept private</p>`}
+    <p>${count(w.completed,'repair')} completed on LocalWorks</p>
+    ${w.phone?`<a class="text-link" href="tel:${esc(w.phone)}">Call ${esc(w.phone)}</a>`:`<p class="mk-private">Phone number kept private</p>`}
     ${cta}
     <div class="mk-reviews"><h3>Customer reviews</h3>
     ${w.reviews.map(r=>`<article><strong class="mk-rating">${icon('star',16)}${r.score} / 5</strong><p>${esc(r.comment)}</p></article>`).join('')||'<p>No reviews yet.</p>'}</div>
@@ -44,7 +44,7 @@ function bidForm(b){
         <label>Parts (₹)<input required name="parts" inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" value="0"></label>
       </div>
       <div class="bid-total"><strong>Total</strong><output aria-live="polite">—</output></div>
-      ${warning}<button class="btn" type="submit">Send bid ${icon('send',17)}</button>
+      ${warning}<button class="btn" type="submit">Send bid</button>
     </form>`;
 }
 function workerRow(w,bid,available){
@@ -52,7 +52,7 @@ function workerRow(w,bid,available){
     <button type="button" data-do="view" data-id="${esc(w.id)}" class="mk-overview" aria-haspopup="dialog">
       ${avatar(w)}
       <span class="mk-name"><strong>${esc(w.name)}</strong>${reputation(w)}
-        <span class="mk-profile">View profile ${icon('chevron-right',15)}</span>
+        <span class="mk-profile">View profile</span>
       </span>
     </button>
     ${bid?breakdown(bid):''}
@@ -74,21 +74,21 @@ export function directory(b,workers){
       ${bidding?'':action('openBids','Invite bids','text-link')}
     </div>`:''}
     <div class="mk-list">${people.map(({w,bid})=>workerRow(w,bid,b.eligibleIds.includes(w.id))).join('')||
-      `<div class="mk-empty">${icon(bidding?'inbox':'calendar-clock',32)}
+      `<div class="mk-empty">
         <h2>${bidding?'Waiting for the first bid':'No workers available for this time'}</h2>
         <p>${bidding?'Bids will appear here and in My bookings.':'Try another time or invite bids to reach workers as they become available.'}</p>
         ${bidding?'':action('openBids','Invite bids')}</div>`}
     </div>
-    ${bidding?action('closeBids','Close bidding & choose directly','text-link'):''}`;
+    ${bidding?action('closeBids','Close bidding and choose directly','text-link'):''}`;
 }
 
 export function marketView(main,b,state,ui){
   const customer=state.actor.role==='customer', bidding=b.stage==='BIDDING';
   const worker=id=>state.workers.find(w=>w.id===id);
-  const visit=`<aside class="mk-visit"><img class="tool-art ${b.trade}" src="/assets/trades.webp" alt="" width="80" height="80">
-    <div><small>${b.trade} · ${esc(b.id)}</small>
-      <h2>${esc(b.task)}</h2>
-      <p>${icon('calendar-days',17)} ${when(b)}</p><p>${icon('map-pin',17)} ${esc(b.area)} · ₹0 visit</p>
+  const visit=`<aside class="mk-visit">
+    <div><h2>${esc(b.task)}</h2>
+      <p>${when(b)}</p><p>${esc(b.area)}, ₹0 visit fee</p>
+      <small>${b.trade} · ${esc(b.id)}</small>
     </div>
     ${!b.description?'':customer?`<details class="mk-disclosure">
       <summary>Job description ${icon('chevron-right',16)}</summary>
@@ -130,7 +130,7 @@ export function marketView(main,b,state,ui){
       case 'hire':return confirm(type,'Invite '+w.name+'?',`${esc(b.task)} · ${when(b)}. The visit is free. Once ${esc(w.name)} accepts, you’ll approve a quote before work starts.`,'Send invitation',{workerId});
       case 'openBids':return confirm(type,'Invite local bids?','Available '+trades[b.trade].person+'s will see your task, description, neighbourhood and visit time. Your name and private note stay hidden until you choose a bid.','Open for bids');
       case 'closeBids':return confirm(type,'Close bidding?','Existing bids will be removed. You can then invite one worker directly.','Close bidding');
-      case 'acceptBid':return confirm(type,'Choose '+w.name+'?',breakdown(bid)+'This closes bidding. You’ll still need to approve the quote before work starts.','Choose & review',{workerId});
+      case 'acceptBid':return confirm(type,'Choose '+w.name+'?',breakdown(bid)+'This closes bidding. You’ll still need to approve the quote before work starts.','Choose and review',{workerId});
       case 'withdrawBid':return confirm(type,'Withdraw your bid?','You can send another estimate while bidding is open.','Withdraw bid');
       case 'cancel':return confirm(type,'Cancel this request?','This closes the request and any open bids. The record will stay in your bookings.','Cancel request');
       case 'reschedule':{

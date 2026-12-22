@@ -119,16 +119,15 @@ export function requestView(trade,item,options={}){
   return `<form id="request-form" class="request-page" novalidate autocomplete="off" data-draft="${esc(key)}">
     <div class="rq-trail">
       <a class="back" href="#${again?'bookings':'home'}">${icon('arrow-left',18)} ${again?'My bookings':'Repairs'}</a>
-      <span>${icon('map-pin',16)} Shivaji Nagar</span>
+      <span>Shivaji Nagar</span>
     </div>
     <div class="rq-fields">
       <header class="rq-intro">
-        <img class="rq-photo tool-art ${trade} rq-${trade.toLowerCase()}" src="/assets/trades.webp" alt="" width="68" height="68">
         <h1 id="rq-repair">${standard?esc(task):trade+' repair'}</h1>
         <div class="rq-chooser">
           <span id="rq-trade"${standard?'':' hidden'}>${trade}</span>
           <label for="task">
-            <span id="rq-change">${task?'Change repair':'Choose a repair'}</span> ${icon('chevron-right',15)}
+            <span id="rq-change">${task?'Change repair':'Choose a repair'}</span>
             <select name="task" id="task" required aria-labelledby="rq-change" aria-describedby="rq-task-error">
               <option value="" disabled${task?'':' selected'}>Choose a repair</option>
               ${tasks.map(t=>`<option${t.task===task?' selected':''}>${esc(t.task)}</option>`).join('')}
@@ -155,11 +154,11 @@ export function requestView(trade,item,options={}){
       </fieldset>
       <div class="rq-details">
         <div id="tap-help"${task==='Leaking tap'?'':' hidden'}>
-          <button type="button" aria-haspopup="dialog">${icon('droplet',19)} Where is it leaking?${icon('chevron-right',18)}</button>
+          <button type="button" aria-haspopup="dialog">Where is it leaking?<small>Optional</small></button>
           <p role="status" hidden></p>
         </div>
         <details id="rq-description"${description?' open':''}>
-          <summary>${icon('notebook-text',19)}Describe the job<small>Optional</small></summary>
+          <summary>Describe the job<small>Optional</small></summary>
           <label class="visually-hidden" for="description">Job description</label>
           <textarea name="description" id="description" rows="3" maxlength="300" aria-describedby="description-hint">
 ${esc(description)}</textarea>
@@ -167,7 +166,7 @@ ${esc(description)}</textarea>
           <div class="rq-hint" id="description-hint">Shared with invited workers and bidders. Leave out your address and contact details.</div>
         </details>
         <details id="rq-notes"${note?' open':''}>
-          <summary>${icon('message-square-text',19)}<span id="rq-note-toggle">${note?'Private note':'Add a private note'}</span><small>Optional</small></summary>
+          <summary><span id="rq-note-toggle">${note?'Private note':'Add a private note'}</span><small>Optional</small></summary>
           <label class="visually-hidden" for="note">Details for the worker</label>
           <textarea name="note" id="note" rows="3" maxlength="500" aria-describedby="rq-advice rq-count rq-note-error">
 ${esc(note)}</textarea>
@@ -182,8 +181,8 @@ ${esc(note)}</textarea>
     <section class="rq-review" aria-label="Visit summary">
       <div class="rq-summary">
         <h2>Your visit</h2>
-        <p>${icon('calendar-days',18)} <span id="rq-when" aria-live="polite">${when(day,time)}</span></p>
-        <p>${icon('map-pin',18)} Shivaji Nagar</p>
+        <p><span id="rq-when" aria-live="polite">${when(day,time)}</span></p>
+        <p>Shivaji Nagar</p>
       </div>
       <div class="rq-fee">Visit fee <strong>₹0</strong></div>
       <p>You’ll approve the quote before work starts.</p>
@@ -202,10 +201,6 @@ export function bindRequest(main,trade,perform,options={}){
   const tap=find('#tap-help'), trigger=tap.querySelector('button');
   const notes=find('#rq-notes');
   const drafts=new Map();
-  const photo=find('.rq-photo');
-  const hidePhoto=()=>{photo.hidden=true};
-  photo.addEventListener('error',hidePhoto);
-  if(photo.complete&&!photo.naturalWidth)hidePhoto();
   let saving=false;
   const selected=name=>find(`input[name="${name}"]:checked`)?.value??'';
   const read=()=>({task:task.value,other:task.value==='other'?other.value:'',note:note.value,description:description.value,date:selected('date'),window:selected('window')});

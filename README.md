@@ -1,6 +1,6 @@
 # LocalWorks
 
-A neighbourhood repair marketplace for Shivaji Nagar. Search by task, choose a trade or pick a repair directly from the illustrated kitchen. The customer and worker share a single booking.
+A neighbourhood repair marketplace for Shivaji Nagar. Search by task or pick one of 15 repairs. The customer and worker share a single booking.
 
 [Design guide](DESIGN.md) · [Open the screenshot gallery](docs/preview.html) · [Example work receipt](docs/screens/receipt.pdf) · [Release notes and limits](docs/operations.md)
 
@@ -21,7 +21,7 @@ The repository includes a Render Blueprint for a free Node.js 24 web service. De
 
 ## Homepage
 
-The Daylight home page rotates the final word every 2.8 seconds. The Common repairs row links to all 15 repairs. Hover over the row to stop it and move away to resume. Pause or resume both animations using either the hero or Common repairs control. Worker invitations use navy Blueprint panels. Keyboard users can tab through the repair links in order. Reduced motion shows a static heading and all choices without scrolling animation.
+Search or choose from the index of 15 repairs. The example quote is a working demonstration of a price change: approve it, decline it, then reset it. It is labelled as an example and saves nothing.
 
 ## First booking
 
@@ -40,10 +40,14 @@ node scripts/check.mjs
 node --test tests/*.test.mjs
 ```
 
-The optional browser walkthrough uses Chrome and Playwright 1.62.1. With those available, run `node scripts/browser.cjs`. It starts an isolated in-memory server, creates temporary customer and worker accounts, and saves captures to `docs/screens`. Set `LOCALWORKS_SCREENSHOT_PATH` to change that destination. No test data is added to the normal server.
+The optional browser checks use Chrome and Playwright 1.62.1. To use Playwright's own Chromium, set `LOCALWORKS_BROWSER_CHANNEL` to an empty string.
 
-Run `node scripts/home-browser.cjs` for the two-cycle headline check, hover and resume, keyboard, touch, responsive layout and reduced-motion tests.
+Run `node scripts/browser.cjs` for the full walkthrough. It starts an isolated in-memory server, creates temporary customer and worker accounts, and saves captures to `docs/screens`. Set `LOCALWORKS_SCREENSHOT_PATH` to change that destination. No test data is added to the normal server.
 
-Run `node scripts/access-browser.cjs` to check larger text, delayed catalogue loading, keyboard return, long names, five-digit prices and forced-colour selection. Set the environment variable `LOCALWORKS_LARGE_TEXT` to `1` for 200% text instead of 125%.
+Run `node scripts/home-browser.cjs` for search, all repair links, the example quote, touch targets and responsive layout.
 
-To rebuild the optional trade picker and icon set, restore the dependencies using `pnpm --dir ui install --frozen-lockfile` and run `node ui/build.mjs`. See [component and asset credits](docs/assets.md).
+Run `node scripts/worst-case-browser.cjs` to fill every screen with long, one-letter and non-Latin names, maximum prices, full-length notes and a 29-booking history. It checks for overflow, small targets and raw values at four widths. Set `LOCALWORKS_SCREENSHOT_PATH` to keep the captures.
+
+Run `node scripts/access-browser.cjs` to check larger text, keyboard search, long names, five-digit prices and forced-colour selection. Set the environment variable `LOCALWORKS_LARGE_TEXT` to `1` for 200% text instead of 125%.
+
+There is no build step and no runtime dependency. See [asset credits](docs/assets.md).

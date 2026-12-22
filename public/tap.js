@@ -28,7 +28,15 @@ export function tapDetail(note, choice) {
   return {sentence, value}
 }
 
-// The guide keeps working without an image or a graphics context.
+// One line drawing. The selected part fills with colour, so no marker has to line up with a photo.
+const diagram = `<svg viewBox="0 0 320 250" aria-hidden="true">
+  <path class="tap-counter" d="M24 226H296"/>
+  <g data-part="spout"><path d="M150 96V78a42 42 0 0 0-84 0v44h18V78a24 24 0 0 1 48 0v18Z"/><path d="M61 122h28v14H61Z"/></g>
+  <path d="M146 96h40v96h-40Z"/>
+  <g data-part="handle"><path d="M186 122h26v28h-26Z"/><path d="M212 129h10l34-46 12 9-40 58h-16Z"/></g>
+  <g data-part="base"><path d="M138 192h56v14h-56Z"/><path d="M128 206h76v20h-76Z"/></g>
+  <path class="tap-drip" d="M75 150c5 8 8 12 8 17a8 8 0 0 1-16 0c0-5 3-9 8-17Z"/>
+</svg>`
 
 export function openTap(note, trigger) {
   if (!note?.isConnected || document.querySelector('dialog.tap-picker[open]')) return
@@ -41,9 +49,7 @@ export function openTap(note, trigger) {
       <h2 id="tap-heading">Where is it leaking?</h2>
       <button type="button" class="tap-close" aria-label="Close" autofocus>${icon('x', 20)}</button>
     </div>
-    <div class="tap-figure" aria-hidden="true">
-      <img src="/assets/tap.webp" width="1056" height="828" alt="">
-    </div>
+    <div class="tap-figure">${diagram}</div>
     <div class="tap-choices" role="radiogroup" aria-labelledby="tap-heading">
       ${options.map(([id, {label}]) => `
         <label><input id="tap-${id}" type="radio" name="leak" value="${id}">${label}</label>`).join('')}
@@ -74,10 +80,6 @@ export function openTap(note, trigger) {
   dialog.querySelector('.tap-close').onclick = close
   edit.onclick = () => { restore = note; close() }
 
-  const photo = dialog.querySelector('.tap-figure img')
-  const hidePhoto = () => { photo.parentElement.hidden = true }
-  photo.addEventListener('error', hidePhoto, {signal})
-  if (photo.complete && !photo.naturalWidth) hidePhoto()
   function previewSelection() {
     const id = dialog.querySelector('input:checked').value
     const plan = tapDetail(note.value, id)

@@ -1,11 +1,9 @@
-import {active,catalogue,dateLabel,escape as esc,suggestions,stageName,trades,windowLabel} from './catalogue.js';
+import {active,dateLabel,escape as esc,serviceURL,suggestions,stageName,trades,windowLabel} from './catalogue.js';
 import {icon} from './icons.js';
-import {homeSections,repairRoom,bindHome,motionControl} from './home.js';
+import {homeSections,bindHome} from './home.js';
 
-const serviceURL = item => '#request/'+item.trade+(item.all?'':'/'+catalogue.indexOf(item));
 const last = id => '#booking/'+encodeURIComponent(id);
 const brand='<a class="brand" href="#home" aria-label="LocalWorks home">LocalWorks</a>';
-const area=`<div class="location inline-icon">${icon('map-pin',18)}Shivaji Nagar</div>`;
 export function header({actor},page) {
  const worker=actor?.role==='worker';
  const current=route=>route===page?'aria-current="page"':'';
@@ -17,7 +15,7 @@ export function header({actor},page) {
      <a href="#guide" ${current('guide')}>How it works</a>
    </nav>
    <div class="mast-actions">
-     ${actor?`<a class="history-link" href="#bookings" ${current('bookings')} aria-label="${historyName}">${icon('clipboard-list',19)}<span>${historyName}</span></a>
+     ${actor?`<a class="history-link" href="#bookings" ${current('bookings')} >${historyName}</a>
      <button class="profile bare" data-act="profile" aria-label="Profile and settings" aria-haspopup="dialog">${icon('circle-user-round',27)}</button>`:
      `<button class="join-worker bare" data-act="worker-login" aria-haspopup="dialog">For workers</button>
      <button class="mode-switch" data-act="login" aria-haspopup="dialog">Sign in</button>`}
@@ -43,7 +41,7 @@ function resume(state){
  let label=esc(b.task)+' · '+stageName(b);
  if(!b.paused&&b.stage==='BIDDING'&&b.bids?.length)label=esc(b.task)+' · '+b.bids.length+(b.bids.length===1?' bid':' bids');
  if(!b.paused&&b.stage==='QUOTED'&&q)label=esc(w?.name||'Your worker')+(q.version>1?' updated your quote to ':' sent a quote for ')+'₹'+q.total.toLocaleString('en-IN');
- return `<a class="resume" href="${last(b.id)}"><span>${icon(decision(b)?'receipt-text':'calendar-days')}${label}</span><strong>${next(b,false)}</strong></a>`;
+ return `<a class="resume" href="${last(b.id)}"><span>${label}</span><strong>${next(b,false)}</strong></a>`;
 }
 export function home(state){
  return `<section class="home-intro" aria-labelledby="repair-title">
@@ -51,33 +49,23 @@ export function home(state){
       ${resume(state)}
       <div class="intro-grid">
       <div class="intro-copy">
-        <div class="intro-meta">${area}${motionControl(true)}</div>
-        <h1 id="repair-title" aria-label="What needs fixing?">What needs <span class="word-roll" aria-hidden="true"><b>fixing?</b><b>fitting?</b><b>mending?</b></span></h1>
-        <p>Find a local plumber, electrician or carpenter. Choose a worker or compare bids.</p>
+        <h1 id="repair-title">What needs fixing?</h1>
+        <p>Book a plumber, electrician or carpenter in Shivaji Nagar. <span class="nowrap">₹0 visit fee</span>, and you approve the repair price first.</p>
+        <form id="find" role="search">
+         <div class="search">
+          <input id="query" name="repair" type="search" aria-label="Search repairs" maxlength="80" placeholder="Leaking tap, fan, door…" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-controls="matches" aria-expanded="false" role="combobox" aria-autocomplete="list">
+          <button class="bare clear" type="button" aria-label="Clear search" hidden>${icon('x',18)}</button>
+          <button class="btn" type="submit">Search</button>
+         </div>
+         <div id="results" hidden><p id="no-match" hidden>We couldn’t find that repair. Choose a trade to describe it yourself.</p>
+         <div id="matches" role="listbox" aria-label="Matching repairs"></div></div>
+         <span class="visually-hidden" role="status" id="search-status"></span>
+        </form>
       </div>
-      <div class="intro-search">
-      <form id="find" role="search">
-       <div class="search">${icon('search',22)}
-        <input id="query" name="repair" type="search" aria-label="Search repairs" maxlength="80" placeholder="Search for a repair" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-controls="matches" aria-expanded="false" role="combobox" aria-autocomplete="list">
-        <button class="bare clear" type="button" aria-label="Clear search" hidden>${icon('x',18)}</button>
-        <button class="btn" type="submit" aria-label="Search"><span>Search</span>${icon('arrow-right',21)}</button>
-       </div>
-       <div id="results" hidden><p id="no-match" hidden>We couldn’t find that repair. Choose a trade to describe it yourself.</p>
-       <div id="matches" role="listbox" aria-label="Matching repairs"></div></div>
-       <span class="visually-hidden" role="status" id="search-status"></span>
-      </form>
-      <p class="trust">${icon('circle-check',17)}<span>₹0 visit fee &nbsp;·&nbsp; You approve the repair price first</span></p>
-      </div>
-      ${repairRoom()}
+      <div class="intro-photo"><img src="/assets/plumbing-sm.webp" srcset="/assets/plumbing-sm.webp 512w, /assets/plumbing.webp 960w" sizes="(max-width:760px) 100vw, 60vw"
+        width="960" height="480" fetchpriority="high" alt="Gloved hands turning a pipe with a red wrench"></div>
       </div>
     </div>
- </section>
- <section class="services wrap" aria-label="Choose a trade">
- ${Object.keys(trades).map(t=>`<button class="trade-tile" aria-haspopup="dialog" aria-label="${t}" data-trade="${t}">
-    <img class="tool-art ${t}" src="/assets/trades.webp" width="210" height="210" alt="">
-    <span class="trade-name">${t}<small>${trades[t].label}</small></span>
-    <span class="tile-arrow">${icon('arrow-up-right',20)}</span>
-   </button>`).join('')}
  </section>
  ${homeSections(state.actor)}`;
 }
@@ -87,33 +75,6 @@ function matched(label,value){
 }
 export function bindSearch(main,openOther){
  bindHome(main);
- const services=main.querySelector('.services');
- services?.addEventListener('click',async event=>{
-   const trigger=event.target.closest('button[data-trade]');
-   if(!trigger || services.hasAttribute('aria-busy'))return;
-   services.setAttribute('aria-busy','true');
-   const hint=trigger.querySelector('small');
-   const original=hint.textContent;
-   const loading=setTimeout(()=>{
-     trigger.setAttribute('aria-busy','true');
-     hint.textContent='Opening…';
-     status.textContent='Opening '+trigger.dataset.trade+' repairs…';
-   },180);
-   try{
-     const {openTrade}=await import('./assets/trade-picker.js');
-     if(trigger.isConnected && !document.querySelector('dialog[open]'))openTrade(trigger);
-   }catch{
-     if(trigger.isConnected)location.hash='#request/'+trigger.dataset.trade;
-   }finally{
-     clearTimeout(loading);
-     if(trigger.hasAttribute('aria-busy')){
-       trigger.removeAttribute('aria-busy');
-       hint.textContent=original;
-       status.textContent='';
-     }
-     services.removeAttribute('aria-busy');
-   }
- });
  const form=main.querySelector('#find'), field=form.querySelector('input'), list=form.querySelector('#matches');
  const results=form.querySelector('#results'), clear=form.querySelector('.clear'), empty=form.querySelector('#no-match'), status=form.querySelector('[role=status]');
  let index=-1;
@@ -136,9 +97,9 @@ export function bindSearch(main,openOther){
    field.removeAttribute('aria-activedescendant');
    const options=suggestions(field.value);
    empty.hidden=!!options.length;
-   const items=options.length?options:Object.keys(trades).map(trade=>({other:true,trade,icon:trades[trade].icon,task:'Something else'}));
+   const items=options.length?options:Object.keys(trades).map(trade=>({other:true,trade,task:'Something else'}));
    list.innerHTML=items.map((item,i)=>`<a tabindex="-1" href="${item.other?'#request/'+item.trade+'/custom':serviceURL(item)}" ${item.other?'data-other="'+item.trade+'"':''} id="match-${i}" role="option" aria-selected="false">
-     ${icon(item.icon,19)}<span>${matched(item.task,field.value)}</span><small>${item.trade}</small></a>`).join('');
+     <span>${matched(item.task,field.value)}</span><small>${item.trade}</small></a>`).join('');
    results.hidden=false;
    field.setAttribute('aria-expanded','true');
    status.textContent=options.length?options.length+(options.length===1?' match.':' matches.')+' Use up or down arrows to select.':empty.textContent;
@@ -174,8 +135,9 @@ export function bindSearch(main,openOther){
 function bookingRows(items,worker=false){
  return items.map(b=>`<div class="booking-item">
   <a href="${last(b.id)}" class="booking-row">
-   <span class="history-task"><img class="tool-art ${b.trade}" src="/assets/trades.webp" width="50" height="50" alt=""><span class="row-label"><strong>${esc(b.task)}</strong><small>${b.trade} · ${dateLabel(b.date)}, ${windowLabel[b.window]} IST</small></span></span>
-   <span class="row-label"><span>${worker&&b.stage==='REQUESTED'&&!b.paused?'New offer':stageName(b)}</span><small>${esc(b.id)}</small></span>
+   <span class="row-when"><strong>${dateLabel(b.date)}</strong><small>${windowLabel[b.window]} IST</small></span>
+   <span class="row-label"><strong>${esc(b.task)}</strong><small>${b.trade}</small></span>
+   <span class="row-label row-state"><span>${worker&&b.stage==='REQUESTED'&&!b.paused?'New offer':stageName(b)}</span><small>${esc(b.id)}</small></span>
    <span class="action-label">${next(b,worker)}</span></a>
    ${!worker&&b.stage==='COMPLETED'?`<button class="text-link" data-again="${esc(b.id)}">Book again</button>`:''}
  </div>`).join('');
@@ -187,7 +149,7 @@ export function historyView(state,filter){
  const filtered=!!items.length;
  return `<section class="work-list"><h1>${worker?'My work':'My bookings'}</h1>
    <div class="filters">${[['all','All'],['active','In progress'],['past','Past']].map(([key,name])=>`<button class="bare" data-filter="${key}" aria-pressed="${key===filter}">${name}</button>`).join('')}</div>
-   ${bookingRows(selected,worker)||`<div class="empty">${icon('calendar-days',30)}<h2>${filtered?'Nothing in this view':worker?'No visits yet':'No bookings yet'}</h2>
+   ${bookingRows(selected,worker)||`<div class="empty"><h2>${filtered?'Nothing in this view':worker?'No visits yet':'No bookings yet'}</h2>
    <p>${filtered?'Try the All filter to see your full history.':worker?'Your offers and visits will appear here.':'Choose a repair to request a visit.'}</p>
    ${filtered?'':`<a class="btn secondary" href="#home">${worker?'Back to jobs':'Browse services'}</a>`}</div>`}
  </section>`;
@@ -201,16 +163,15 @@ export function workerView(state){
  const past=state.bookings.filter(b=>!active(b)).sort(order(true));
  const firstOffer=offers[0];
  const reason=firstOffer?.offers?.find(offer=>offer.workerId===w.id&&offer.status==='open')?.reason;
- const offerSummary=firstOffer?`<section class="job-ticket">
-   <div><p>Next visit offer</p><h2>${esc(firstOffer.task)}</h2>
-     <p class="job-when">${icon('map-pin',17)}${esc(firstOffer.area)} <span>${dateLabel(firstOffer.date)}, ${windowLabel[firstOffer.window]} IST</span></p>
-     ${reason?`<p class="job-reason">${esc(reason)}</p>`:''}
-     <a class="btn" href="${last(firstOffer.id)}">Review offer</a></div>
-   <img src="/assets/trades.webp" class="tool-art ${firstOffer.trade}" width="180" height="180" alt="">
+ const offerSummary=firstOffer?`<h2>Next visit offer</h2><section class="job-ticket">
+   <div><p class="job-task">${esc(firstOffer.task)}</p>
+     <p class="job-when">${esc(firstOffer.area)}, ${dateLabel(firstOffer.date)}, ${windowLabel[firstOffer.window]} IST</p>
+     ${reason?`<p class="job-reason">${esc(reason)}</p>`:''}</div>
+   <a class="btn" href="${last(firstOffer.id)}">Review offer</a>
  </section>`:'';
  return `<section class="work-list worker-page">
- <div class="worker-header"><div><h1>${esc(w.name)}’s jobs</h1><p>${w.trade} · Shivaji Nagar</p></div>
- <button class="text-link" data-act="edit-profile">${icon("user-round-cog",18)} Edit profile</button></div>
+ <div class="worker-header"><div><h1>${esc(w.name)}’s jobs</h1><p>${w.trade} in Shivaji Nagar</p></div>
+ <button class="text-link" data-act="edit-profile">Edit profile</button></div>
  ${offerSummary}
  <div class="availability"><div><strong>${w.optedIn?'Available for new offers':'New offers are off'}</strong>
  <p>${!w.optedIn?'Turn on availability to receive invitations and bid on repairs.':offers.length?'Turning off offers releases pending visits. Accepted visits stay with you.':'You can receive invitations and bid on local repairs.'}</p></div>
@@ -227,23 +188,12 @@ export function guide(state){
   return `<section class="guide">
     <h1>How it works</h1><p>A visit request, an agreed price and a shared record of the repair.</p>
     ${[
-      ['calendar-days','Request a visit','Choose the trade, repair and a two-hour window in Shivaji Nagar. The visit costs ₹0. You haven’t agreed to any repair yet.'],
-      ['users-round','Choose a worker','Compare local profiles and invite one worker, or open the request to bids. Available workers in that trade can send an estimate. You choose whose quote to review.'],
-      ['receipt-text','Agree on the cost','The worker sends a quote for labour and parts. Only the customer can approve it. If the terms change, the worker must wait for approval again, even when the total stays the same.'],
-      ['clipboard-check','Check the repair','The worker marks the job done. The customer checks it and confirms completion. Both see the same work record. Arrange payment directly with the worker.']
-    ].map(([name,title,detail])=>`<article>${icon(name,23)}<div><h2>${title}</h2><p>${detail}</p></div></article>`).join('')}
+      ['Request a visit','Choose the trade, repair and a two-hour window in Shivaji Nagar. The visit costs ₹0. You haven’t agreed to any repair yet.'],
+      ['Choose a worker','Compare local profiles and invite one worker, or open the request to bids. Available workers in that trade can send an estimate. You choose whose quote to review.'],
+      ['Agree on the cost','The worker sends a quote for labour and parts. Only the customer can approve it. If the terms change, the worker must wait for approval again, even when the total stays the same.'],
+      ['Check the repair','The worker marks the job done. The customer checks it and confirms completion. Both see the same work record. Arrange payment directly with the worker.']
+    ].map(([title,detail])=>`<article><h2>${title}</h2><p>${detail}</p></article>`).join('')}
     <p class="safety">An issue pauses the job for both people. Use Visit messages to coordinate with your booked worker. The person who paused the job can resume it once it’s resolved.</p>
     <a href="#home" class="btn">${state.actor?.role==='worker'?'View jobs':'Choose a service'}</a>
     </section>`;
 }
-
-export function catalogueView(){
-  const sections=Object.keys(trades).map(trade=>{
-    const links=catalogue.filter(item=>item.trade===trade).map(item=>
-      `<a href="${serviceURL(item)}">${item.task}${icon('chevron-right',16)}</a>`
-    ).join('');
-    return `<section><h3><img class="tool-art ${trade}" src="/assets/trades.webp" width="58" height="58" alt="">${trade}</h3>${links}</section>`;
-  });
-  return `<div class="all-tasks">${sections.join('')}</div>`;
-}
-

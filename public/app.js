@@ -3,7 +3,7 @@ import {auth,profile,editProfile} from './account.js';
 import {renderBooking,clearBookingDrafts} from './booking.js';
 import {icon} from './icons.js';
 import {catalogue, trades, resolveRequest,escape as esc} from './catalogue.js';
-import {header, footer, home, bindSearch, historyView, guide, catalogueView, workerView} from './views.js';
+import {header, footer, home, bindSearch, historyView, guide, workerView} from './views.js';
 import {requestView,bindRequest,clearRequestDrafts} from './request.js';
 
 const $=s=>document.querySelector(s);
@@ -20,7 +20,7 @@ function clearDrafts(){
 }
 $('.skip').onclick=e=>{e.preventDefault();main.focus()};
 document.addEventListener('error',e=>{
-  if(e.target instanceof HTMLImageElement && !e.target.closest('.tap-picker')){
+  if(e.target instanceof HTMLImageElement){
     e.target.classList.add('image-unavailable');
   }
 },true);
@@ -162,10 +162,10 @@ function draw(focus=true){
     main.innerHTML=`<section class="empty signed-out"><h1>Page unavailable</h1><p>${page==='booking'?'This job may have closed or been assigned.':'Choose another page to continue.'}</p><a class="btn" href="#home">Back to home</a></section>`;
   }
   // Browser chrome follows the top surface, including on history navigation.
-  const surface=main.querySelector('.home-intro')?'--hero':'--white';
+  const surface=main.querySelector('.home-intro')?'--oxide':'--white';
   $('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue(surface).trim();
   const title=main.querySelector('h1')||main;
-  document.title=(page==='home'?(worker?'Jobs':'Neighbourhood home repairs'):title.textContent.trim())+' · LocalWorks';
+  document.title=(page==='home'?(worker?'Jobs':'Home repairs in Shivaji Nagar'):title.textContent.trim())+' · LocalWorks';
   if(focus){
     title.tabIndex=-1;
     title.focus({preventScroll:true});
@@ -173,7 +173,7 @@ function draw(focus=true){
   }
 }
 function interacting(){
-  return document.querySelector('dialog[open],lw-trade-picker')||document.activeElement?.matches('input,textarea,select');
+  return document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select');
 }
 async function refresh(forced=false){
   const ticket=++refreshSeq;
@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',autoRefresh);
 setInterval(()=>{if(state?.actor)autoRefresh()},9000);
 
 function dialog(title,body){
-  modal.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button data-act="close" aria-label="Close" class="close bare">${icon('x',21)}</button></div><div class="dialog-body">${body}</div>`;
+  modal.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button data-act="close" aria-label="Close" class="close bare">${icon('x',22)}</button></div><div class="dialog-body">${body}</div>`;
   if(!modal.open) modal.showModal();
   modal.scrollTop=0;
   const heading=modal.querySelector('h2');
@@ -255,7 +255,6 @@ document.addEventListener('click',async event=>{
       case 'worker-login':return auth(ui,'worker');
       case 'worker-join':return auth(ui,'worker',true);
       case 'logout':await mutate('logout',{});filter='all';go('home',true);return notice('Signed out.');
-      case 'catalogue':return dialog('All repairs',catalogueView());
       case 'availability':{
         const w=state.workers.find(w=>w.id===state.actor.id);
         if(w.optedIn&&state.bookings.some(b=>b.offerId===w.id||b.stage==='BIDDING'&&b.bids?.length))return dialog('Stop receiving offers?',`<p>Your pending invitations and bids will be released. Accepted visits won’t change.</p><div class="dialog-buttons"><button class="btn secondary" data-act="close">Stay available</button><button class="btn" data-act="withdraw">Turn off offers</button></div>`);
@@ -264,7 +263,7 @@ document.addEventListener('click',async event=>{
       case 'withdraw': return await command({type:'availability',optedIn:false});
       case 'help':return dialog('Booking help',`<h3>What does a visit cost?</h3><p>The visit is free. Approve an itemised quote before work starts. Arrange payment directly with the worker.</p>
        <h3>Need to stop work?</h3><p>Report an issue from your booking. This pauses the job for both people. The person who paused it can resume it after resolving the issue.</p>
-       <h3>What can others see?</h3><p>Keep private details out of public requests and reviews. Worker phone numbers appear only when shared.</p><a class="text-link" href="#guide">How it works ${icon('arrow-right',17)}</a>`);
+       <h3>What can others see?</h3><p>Keep private details out of public requests and reviews. Worker phone numbers appear only when shared.</p><a class="text-link" href="#guide">How it works</a>`);
     }
   }catch(error){if(modal.open)modal.close();notice(error.message)}
 });

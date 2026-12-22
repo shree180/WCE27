@@ -1,5 +1,6 @@
 import { readFile, realpath } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { gzip } from 'node:zlib'
 import { promisify } from 'node:util'
 import { extname, isAbsolute, join, relative } from 'node:path'
@@ -62,14 +63,24 @@ async function staticFile(path, req, res) {
     if (['ENOENT', 'EISDIR', 'ENOTDIR', 'EACCES'].includes(error.code)) reject(404, 'File not found.')
     throw error
   }
-  if (contents.length >= 1024 && type.startsWith('text/')) {
-    res.setHeader('Vary', 'Accept-Encoding')
+  // The browser asks each time, but an unchanged file costs one short reply instead of a download.
+  // The tag is weak because gzip and plain copies share it.
+  const etag = 'W/"' + createHash('sha256').update(contents).digest('base64url').slice(0, 22) + '"'
+  res.setHeader('ETag', etag)
+  res.setHeader('Cache-Control', 'no-cache')
+  const compressible = contents.length >= 1024 && type.startsWith('text/')
+  if (compressible) res.setHeader('Vary', 'Accept-Encoding')
+  if ((req.headers['if-none-match'] ?? '').split(',').some(value => value.trim() === etag)) {
+    res.writeHead(304)
+    return res.end()
+  }
+  if (compressible) {
     if (acceptsGzip(req.headers['accept-encoding'])) {
       contents = await compress(contents)
       res.setHeader('Content-Encoding', 'gzip')
     }
   }
-  res.writeHead(200, { 'Content-Type': type, 'Content-Length': contents.length, 'Cache-Control': 'no-cache' })
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': contents.length })
   res.end(req.method === 'HEAD' ? undefined : contents)
 }
 

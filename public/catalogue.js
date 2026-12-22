@@ -1,29 +1,30 @@
 export const trades = {
-  Plumbing: {label:'Taps, pipes & drains', person:'plumber', icon:'droplet', tasks:[
-    ['Leaking tap','tap drip dripping leak kitchen basin faucet sink mixer bathroom','droplet'],
-    ['Blocked drain','clog sink pipe shower blockage clogging','wrench'],
-    ['Pipe repair','water leakage pipe burst leak joint','wrench'],
-    ['Toilet repair','bathroom flush tank cistern commode','droplet'],
-    ['Tap installation','new replace fitting kitchen bathroom basin faucet','wrench']
+  Plumbing: {person:'plumber', tasks:[
+    ['Leaking tap','tap drip dripping leak kitchen basin faucet sink mixer bathroom'],
+    ['Blocked drain','clog sink pipe shower blockage clogging'],
+    ['Pipe repair','water leakage pipe burst leak joint'],
+    ['Toilet repair','bathroom flush tank cistern commode'],
+    ['Tap installation','new replace fitting kitchen bathroom basin faucet']
   ]},
-  Electrical: {label:'Lights, fans & switches', person:'electrician', icon:'zap', tasks:[
-    ['Switch or socket repair','power outlet switchboard plug point','plug'],
-    ['Fan installation','ceiling exhaust mount fit replace','fan'],
-    ['Light fitting','lamp light bulb tube led fitting installation','lightbulb'],
-    ['Fan repair','noisy ceiling slow speed regulator','fan'],
-    ['Doorbell repair','bell button','bell']
+  Electrical: {person:'electrician', tasks:[
+    ['Switch or socket repair','power outlet switchboard plug point'],
+    ['Fan installation','ceiling exhaust mount fit replace'],
+    ['Light fitting','lamp light bulb tube led fitting installation'],
+    ['Fan repair','noisy ceiling slow speed regulator'],
+    ['Doorbell repair','bell button']
   ]},
-  Carpentry: {label:'Doors, furniture & more', person:'carpenter', icon:'hammer', tasks:[
-    ['Door repair','door hinge lock jammed latch handle','door-open'],
-    ['Cupboard repair','cupboard wardrobe shelf cabinet drawer sliding','panel-top'],
-    ['Furniture assembly','chair table sofa bed wood desk setup','sofa'],
-    ['Shelf installation','wooden wall shelves drill mount rack','drill'],
-    ['Furniture repair','chair table sofa bed wooden broken leg','hammer']
+  Carpentry: {person:'carpenter', tasks:[
+    ['Door repair','door hinge lock jammed latch handle'],
+    ['Cupboard repair','cupboard wardrobe shelf cabinet drawer sliding'],
+    ['Furniture assembly','chair table sofa bed wood desk setup'],
+    ['Shelf installation','wooden wall shelves drill mount rack'],
+    ['Furniture repair','chair table sofa bed wooden broken leg']
   ]}
 };
 export const catalogue = Object.entries(trades).flatMap(([trade,info]) => info.tasks.map(
-  ([task,keywords,icon]) => ({trade,task,icon,keywords:`${trade} ${info.person} ${task} ${keywords}`.toLowerCase()})
+  ([task,keywords]) => ({trade,task,keywords:`${trade} ${info.person} ${task} ${keywords}`.toLowerCase()})
 ));
+export const serviceURL = item => '#request/'+item.trade+(item.all?'':'/'+catalogue.indexOf(item));
 export const popular = [0,6,10,1,5,12].map(i=>catalogue[i]);
 export function search(input) {
   const words = input.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(w=>!['a','the','my','need','for','fix','to','me','an','is','i','and'].includes(w));
@@ -33,7 +34,7 @@ export function search(input) {
 }
 export function suggestions(input) {
   const trade=Object.keys(trades).find(t=>[t.toLowerCase(),trades[t].person].includes(input.trim().toLowerCase()));
-  return [...(trade?[{trade,all:true,task:'All '+trade.toLowerCase()+' repairs',icon:trades[trade].icon}]:[]),...search(input)].slice(0,6);
+  return [...(trade?[{trade,all:true,task:'All '+trade.toLowerCase()+' repairs'}]:[]),...search(input)].slice(0,6);
 }
 export function resolveRequest(trade,index){
   if(!Object.hasOwn(trades,trade)) return null;

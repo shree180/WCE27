@@ -9,13 +9,13 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
   const url='http://127.0.0.1:'+app.address().port+'/';
   let browser;const pages=[],errors=[];
   try{
-    browser=await chromium.launch({channel:'chrome',headless:true});
+    browser=await chromium.launch({channel:process.env.LOCALWORKS_BROWSER_CHANNEL??'chrome',headless:true});
     async function make(){
       const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
       pages.push(page);
       page.setDefaultTimeout(3500);
       page.on('pageerror',e=>{console.error(e.stack);errors.push(e.message)});
-      page.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())});
+      page.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url());if(r.status()===404)errors.push('Missing '+r.url())});
       await page.goto(url);await page.waitForSelector('#query');
       return page;
     }
@@ -30,7 +30,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
         await p.emulateMedia({reducedMotion:width===320?'reduce':'no-preference'});
         if(p===pages[0]&&name==='revision')await p.evaluate(w=>document.querySelector('.bk-visit-info').open=w>=896,width);
         await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));scrollTo(0,0)});
-        await p.screenshot({path:out+'/'+name+'-'+width+'.png',animations:'disabled',fullPage:!['catalogue','tap','profile','login','search'].includes(name)});
+        await p.screenshot({path:out+'/'+name+'-'+width+'.png',animations:'disabled',fullPage:!['tap','profile','login','search'].includes(name)});
         if(name==='directory'){
           const button=p.getByRole('button',{name:'Hire Asha Rao'});
           const bounds=await button.boundingBox();
@@ -39,7 +39,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
         }
         if(name==='offer'||name==='invitation'){
           const target=p.locator(name==='offer'?'.job-ticket':'[data-offer]');
-          assert.equal(await target.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 35, 65)');
+          assert.equal(await target.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(95, 26, 27)');
         }
         const problems=await p.evaluate(()=>[...document.querySelectorAll('main,header,footer,dialog[open],.mk-layout,.bk-paper,.bk-prices,.mk-worker,.rq-fields,.mast,.bk-grid,.bk-actions,.mk-content')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className));
         if(problems.length)errors.push(name+' '+width+' overflow '+problems);
@@ -71,22 +71,17 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
       if(name.startsWith('Ravi')){
         await fill(p,'phone','+91 00000 00000');await p.check('[name=sharePhone]');
       }
-      const img=await p.evaluate(n=>{
-        const c=document.createElement('canvas');c.width=480;c.height=400;const ctx=c.getContext('2d');
-        ctx.fillStyle=n==='R'?'#ffde84':'#cdedfa';ctx.fillRect(0,0,480,400);ctx.font='255px "Segoe UI Emoji"';ctx.textAlign='center';ctx.fillText(n==='R'?'👨🏽‍🔧':'👩🏽‍🔧',240,290);return c.toDataURL();
-      },name[0]);
-      await p.setInputFiles('#file',{name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(img.split(',')[1],'base64')});
+      // A close-up of a job stands in for a profile photo. No real person is shown.
+      await p.setInputFiles('#file','public/assets/'+(name.startsWith('Ravi')?'plumbing':'repair')+'.webp');
       await wait(p,'.portrait img');
       await click(p,'Save profile');await p.waitForSelector('#overlay',{state:'hidden'});
     }
     const c=await make(),a=await make(),r=await make();
     await snap(c,'home');
-    assert.equal(await c.locator('.home-intro').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 247, 254)');
+    assert.equal(await c.locator('.home-intro').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(95, 26, 27)');
     await click(c,'Sign in');await snap(c,'login',[390]);await c.keyboard.press('Escape');
     await signup(a,'Asha Rao',true);await signup(r,'Ravi Patil',true);
-    await c.click('[data-trade=Plumbing]');await wait(c,'.lw-sheet .all-trade');await snap(c,'catalogue',[390]);
-    assert.match(await c.getAttribute('.all-trade','href'),/custom$/);
-    await c.keyboard.press('Escape');await c.waitForSelector('.lw-sheet',{state:'hidden'});
+    assert.match(await c.getAttribute('.trade-row[data-trade=Plumbing] .other','href'),/custom$/);
     await c.fill('#query','kitchen faucet');await wait(c,'#matches a');await snap(c,'search',[390]);await c.keyboard.press('ArrowDown');await c.keyboard.press('Enter');
     await wait(c,'#request-form');
     await snap(c,'request');
@@ -125,7 +120,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
     }
     await Promise.all([a,r].map(async p=>{await click(p,'Send bid');await wait(p,'.bid-lines')}));
     await refresh(c,'.mk-worker');assert.equal(await c.locator('.bid-lines').count(),2);await snap(c,'bids');
-    await c.locator('.mk-worker').filter({hasText:'Ravi'}).locator('[data-do=acceptBid]').click();await click(c,'Choose & review');await click(c,'Approve ₹650');await wait(c,'[data-stage=APPROVED]');
+    await c.locator('.mk-worker').filter({hasText:'Ravi'}).locator('[data-do=acceptBid]').click();await click(c,'Choose and review');await click(c,'Approve ₹650');await wait(c,'[data-stage=APPROVED]');
     await refresh(r,'[data-action=done]');await click(r,'Change quote');await fill(r,'parts','200');await fill(r,'reason','New washer kit');await click(r,'Send revision');await wait(r,'[data-stage=QUOTED]');
     await refresh(c,'[data-action=reject]');await click(c,'Decline revision');await c.click('.bk-dialog button[type=submit]');await wait(c,'[data-stage=TERMS_DECLINED]');await snap(c,'declined',[390]);
     await refresh(r,'[data-stage=TERMS_DECLINED]');assert.equal(await r.locator('[data-action=done]').count(),0);
@@ -133,7 +128,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
     assert.match(await c.innerText('.bk-decision tfoot'),/Declined quote\s+₹700/);await snap(c,'paused',[390,320]);await click(c,'Resume booking');await wait(c,'[data-stage=TERMS_DECLINED]');
     await click(c,'Profile and settings');await click(c,'Sign out');await wait(c,'#query');
     await click(c,'Sign in');await fill(c,'email','Priya@example.test');await fill(c,'password',password);await c.click('#auth button[type=submit]');await wait(c,'.resume');
-    await c.click('[data-trade=Electrical]');await c.click('.all-trade');await fill(c,'other','Kitchen exhaust fan');await click(c,'Find workers');await wait(c,'.mk-empty');
+    await c.click('.trade-row[data-trade=Electrical] .other');await fill(c,'other','Kitchen exhaust fan');await click(c,'Find workers');await wait(c,'.mk-empty');
     await snap(c,'empty',[320,390]);await click(c,'Change time');await click(c,'Update time');await c.waitForSelector('#overlay',{state:'hidden'});
     await click(c,'Cancel request');await c.click('.mk-confirm [type=submit]');await wait(c,'[data-stage=CANCELLED]');await snap(c,'cancelled',[390]);
     await click(r,'Profile and settings');await click(r,'Sign out');await wait(r,'#query');await click(r,'For workers');

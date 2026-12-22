@@ -10,10 +10,10 @@ dialog.tap-picker {
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: var(--white);
   color: var(--ink);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lift);
 }
 .tap-picker::backdrop { background: var(--shade) }
 .tap-picker .tap-heading {
@@ -25,19 +25,17 @@ dialog.tap-picker {
 }
 .tap-picker h2 {
   margin: 0;
-  font-family: var(--display);
   font-size: clamp(1.25rem, 5.75vw, 1.5rem);
   line-height: 1.2;
-  letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
 .tap-picker button {
   min-height: 44px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: none;
   color: inherit;
-  transition: transform 120ms, background-color 120ms;
+  transition: background-color 120ms;
 }
 .tap-picker .tap-close {
   display: grid;
@@ -46,31 +44,14 @@ dialog.tap-picker {
   flex: none;
   width: 44px;
 }
-.tap-picker .tap-figure {
-  position:relative;
-  width:min(100%, 310px, 43dvh);
-  aspect-ratio:88 / 69;
-  margin:0 auto 16px;
-  background:var(--soft);
-  border-radius:16px;
-}
-.tap-picker .tap-figure img { width:100%; height:100%; object-fit:contain; }
-.tap-picker:has(#tap-spout:checked) .tap-figure { --x:27.18%; --y:49.77%; }
-.tap-picker:has(#tap-handle:checked) .tap-figure { --x:66.13%; --y:59.36%; }
-.tap-picker:has(#tap-base:checked) .tap-figure { --x:59.12%; --y:89.09%; }
-.tap-picker:has(input:checked:not(#tap-unsure)) .tap-figure::after {
-  content:"";
-  position:absolute;
-  width:18px;
-  height:18px;
-  left:var(--x);
-  top:var(--y);
-  transform:translate(-50%,-50%);
-  border:3px solid var(--white);
-  border-radius:50%;
-  background:var(--accent);
-  box-shadow:0 0 0 2px var(--accent);
-}
+.tap-picker .tap-figure { margin-bottom:16px; background:var(--zinc); border-radius:var(--radius); }
+.tap-picker .tap-figure svg { display:block; width:min(100%, 300px, 46dvh); margin:auto; }
+.tap-picker .tap-figure path { fill:var(--white); stroke:var(--ink); stroke-width:2.5; stroke-linejoin:round; transition:fill .15s; }
+.tap-picker .tap-figure .tap-drip { opacity:0; fill:var(--ink); stroke:none; }
+.tap-picker:has(#tap-spout:checked) [data-part=spout] path,
+.tap-picker:has(#tap-handle:checked) [data-part=handle] path,
+.tap-picker:has(#tap-base:checked) [data-part=base] path { fill:var(--change-flash); }
+.tap-picker:has(#tap-spout:checked) .tap-drip { opacity:1; }
 .tap-picker label {
   cursor:pointer;
   touch-action:manipulation;
@@ -88,15 +69,13 @@ dialog.tap-picker {
   padding: 8px 12px;
   min-height: 48px;
   border: 1px solid var(--field);
-  border-radius: 12px;
+  border-radius: var(--radius);
   line-height: 1.35;
   transition: border-color 120ms;
 }
 .tap-picker .tap-choices label:has(:checked) {
-  background: var(--soft);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .tap-picker .tap-choices input {
   margin: 0;
@@ -104,7 +83,7 @@ dialog.tap-picker {
   height: 18px;
   flex: none;
   cursor: pointer;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
 }
 .tap-picker .tap-choices label:has(:focus-visible),
 .tap-picker button:focus-visible {
@@ -126,33 +105,31 @@ dialog.tap-picker {
   padding: 12px;
   font-weight: 650;
 }
-.tap-picker .tap-add { background: var(--accent); color: var(--white); border-radius: 11px }
+.tap-picker .tap-add { background: var(--ink); color: var(--white); border-radius: var(--radius) }
 .tap-picker .tap-add:disabled {
-  background: var(--paper);
+  background: var(--zinc);
   color: var(--muted);
   cursor: default;
 }
 .tap-picker .tap-edit { margin-top: 4px; text-decoration: underline }
 @media (hover: hover) {
-  .tap-picker .tap-close:hover { background: var(--paper) }
-  .tap-picker label:hover { color: var(--accent) }
-  .tap-picker .tap-add:enabled:hover { background: var(--deep) }
+  .tap-picker .tap-close:hover { background: var(--zinc) }
+  .tap-picker .tap-choices label:hover { border-color: var(--ink) }
+  .tap-picker .tap-add:enabled:hover { background: var(--ink-hover) }
 }
 @media (max-width: 500px) {
   dialog.tap-picker {
     margin: auto auto 0;
     padding: 12px 16px max(16px, env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog.tap-picker[open] { animation: tap-open 200ms cubic-bezier(.2,.75,.3,1) }
-  .tap-picker button:enabled:active { transform: scale(.98) }
 }
 @keyframes tap-open {
   from { transform: translateY(18px); opacity: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .tap-picker *, .tap-picker *::after { transition: none }
-  .tap-picker button:enabled:active { transform: none }
 }

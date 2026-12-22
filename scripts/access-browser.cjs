@@ -11,16 +11,16 @@ async function check() {
   const url = 'http://127.0.0.1:' + app.address().port + '/'
   let browser
   try {
-    browser = await chromium.launch({ channel: 'chrome', headless: true })
+    browser = await chromium.launch({ channel: process.env.LOCALWORKS_BROWSER_CHANNEL ?? 'chrome', headless: true })
     const page = await browser.newPage({ viewport: {width:320, height:568}, reducedMotion:'reduce' })
     page.setDefaultTimeout(5000)
     await page.goto(url)
-    await page.waitForSelector('.trade-tile')
+    await page.waitForSelector('.trade-row')
     await page.evaluate(() => document.fonts.ready)
     const findings = []
     async function fit(name) {
       const overflow = await page.evaluate(() => {
-        const selectors = 'main,header,footer,dialog[open],.intro-grid,.trade-tile,.word-roll,.mast,.bk-prices,.bk-actions,.mk-worker,.mk-list-heading,.mk-content,.lw-sheet,.rq-option,.rq-fields,.estimate-example,.repair-group,.bk-paper,.bk-record'
+        const selectors = 'main,header,footer,dialog[open],.intro-copy,.trade-row,.trade-row li,.handoffs li,.slip,.work-invite,.mast,.bk-prices,.bk-actions,.mk-worker,.mk-list-heading,.mk-content,.rq-option,.rq-fields,.bk-paper,.bk-record'
         return [...document.querySelectorAll(selectors)].filter(e => e.scrollWidth > e.clientWidth + 2)
           .map(e => (e.className || e.tagName) + ': ' + e.scrollWidth + ' / ' + e.clientWidth)
       })
@@ -29,29 +29,6 @@ async function check() {
     const size = process.env.LOCALWORKS_LARGE_TEXT === '1' ? 200 : 125
     await page.addStyleTag({content: 'html {font-size:'+size+'% !important}'})
     await fit('customer home')
-    // Hold the first module request until a visible and announced loading state appears.
-    let release
-    const gate = new Promise(resolve => { release=resolve })
-    await page.route('**/assets/trade-picker.js', async route => {
-      await gate
-      await route.continue()
-    })
-    const trigger = page.locator('[data-trade=Plumbing]')
-    await trigger.focus()
-    await page.keyboard.press('Enter')
-    try {
-      await page.locator('.trade-tile[aria-busy=true]').waitFor()
-      assert.match(await trigger.innerText(), /Opening/)
-      assert.match(await page.locator('#search-status').textContent(), /Opening Plumbing/)
-    } finally { release() }
-    await page.locator('.lw-sheet').waitFor()
-    const picker = await page.evaluate(() => performance.getEntriesByType('resource')
-      .find(e => e.name.endsWith('/trade-picker.js'))?.toJSON())
-    assert.ok(picker.encodedBodySize < picker.decodedBodySize/2)
-    console.log('Catalogue bytes',picker.encodedBodySize,'of',picker.decodedBodySize)
-    await fit('catalogue')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.activeElement?.dataset.trade === 'Plumbing')
     await page.fill('#query','kitchen faucet')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
@@ -85,7 +62,7 @@ async function check() {
       await fit(name)
     }
     assert.deepEqual(findings,[])
-    console.log('PASS 320 px with '+size+'% text, long names, keyboard return, delayed loading, forced-colour selection')
+    console.log('PASS 320 px with '+size+'% text, long names, five-digit prices, forced-colour selection')
   } finally {
     await browser?.close()
     app.close()
