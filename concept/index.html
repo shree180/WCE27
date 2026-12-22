@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalWorks visual reference</title>
+<meta name="claude:search" content="Visual reference for LocalWorks, a site for booking plumbers, electricians and carpenters. The home page is a peacock-green kitchen with six broken things you tap to repair, then sections on trades, pricing, visit times and workers. Links to app screens and a design kit.">
+<meta name="description" content="Visual reference for LocalWorks: home page, app screens and design kit.">
+<meta name="claude:search" content="LocalWorks redesign concept, home repair booking, kitchen scene, plumbers, electricians, carpenters, Shivaji Nagar">
+<meta name="theme-color" content="#006b6a">
+<link rel="icon" href="mark.svg">
+<link rel="preload" as="font" type="font/woff2" href="fonts/familjen-latin.woff2" crossorigin>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="icons.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="home.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m" viewBox="0 0 48 48"><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(0 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(90 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(180 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(270 24 24)"/></symbol></svg>
+<nav class="ref" aria-label="Visual reference"><span>Visual reference. Not the live app.</span><a href="index.html" aria-current="page">Home page</a><a href="app.html">App screens</a><a href="kit.html">Design kit</a></nav>
+
+<header class="top" id="top">
+  <a class="brand" href="#top" aria-label="LocalWorks, back to top"><svg class="jaali" viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><use href="#m"/></svg>LocalWorks</a>
+  <nav aria-label="Main"><a href="#repairs">Repairs</a><a href="#how">How it works</a><a href="#workers">For workers</a></nav>
+  <a class="btn sm" href="app.html">Book a visit</a>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="h1">
+  <div class="stage" data-view="desk"></div>
+  <div class="pitch">
+    <h1 id="h1">What needs fixing?</h1>
+    <p class="lead">Tap anything broken in this kitchen, or tell us what’s broken in yours. The visit is free.</p>
+    <form class="ask" role="search" autocomplete="off">
+      <label class="sr" for="q">Describe the repair</label><i data-icon="search"></i>
+      <input id="q" type="text" placeholder="Leaking tap, stuck door" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" enterkeyhint="search">
+      <button class="btn sm">Find help</button>
+      <ul id="found" role="listbox" aria-label="Matching repairs" hidden></ul>
+    </form>
+  </div>
+  <div class="dock" role="group" aria-label="Repairs in this kitchen"></div>
+  <p class="sr" role="status" data-say></p>
+</section>
+
+<section class="trades" id="repairs" aria-labelledby="trades-h">
+  <h2 id="trades-h">Taps, fans, hinges and a dozen more</h2>
+  <div class="trade-list"></div>
+  <div class="trade-pics" aria-hidden="true"></div>
+</section>
+
+<section class="how" id="how" aria-labelledby="how-h">
+  <h2 id="how-h">From drip to done</h2>
+  <ol class="steps">
+    <li data-step="0"><h3>Say what’s wrong</h3><p>Pick the repair, a day and a two-hour window. Add a note only the booked worker can read.</p></li>
+    <li data-step="1"><h3>Choose who comes</h3><p>See who’s free at that time, with their experience and reviews from finished jobs.</p></li>
+    <li data-step="2"><h3>Approve the price</h3><p>The worker looks first, then sends labour and parts on separate lines. Nothing starts until you say yes.</p></li>
+    <li data-step="3"><h3>Check it, then pay</h3><p>You confirm the repair, not the worker. You both keep the same receipt, and you pay them directly.</p></li>
+  </ol>
+  <div class="phone-rail"><div class="phone" aria-label="Example booking on a phone"><div class="job"></div><div class="reel"></div></div></div>
+</section>
+
+<section class="price" aria-labelledby="price-h">
+  <div class="price-copy">
+    <h2 id="price-h">The price can’t change without you</h2>
+    <p class="lead">Halfway through, the worker finds a second worn washer. Work stops and the new line is marked. You decide.</p>
+  </div>
+  <div class="slip" data-state="waiting"></div>
+</section>
+
+<section class="when" aria-labelledby="when-h">
+  <div class="when-copy">
+    <h2 id="when-h">When suits you?</h2>
+    <p class="lead">Choose a two-hour window on any of the next seven days. The sun moves with it.</p>
+    <div class="when-pick"></div>
+  </div>
+  <div class="sky"></div>
+</section>
+
+<section class="hire" aria-labelledby="hire-h">
+  <div class="hire-copy">
+    <h2 id="hire-h">Pick a person, or compare prices</h2>
+    <p class="lead" data-hire-text></p>
+    <div class="seg" role="group" aria-label="How to find a worker"><button aria-pressed="true" data-way="pick">Choose someone</button><button aria-pressed="false" data-way="bids">Ask for bids</button></div>
+  </div>
+  <div class="people"><ul></ul><p class="note">Example people and prices</p></div>
+</section>
+
+<section class="work" id="workers" aria-labelledby="work-h">
+  <div class="work-copy">
+    <h2 id="work-h">You fix things? Pick your kitchens.</h2>
+    <p class="lead">See the job, the neighbourhood and the time before you travel. Swipe right to take it, left to pass.</p>
+    <a class="btn ink" href="app.html#offer">See the worker’s side</a>
+  </div>
+  <div class="deck-wrap"><div class="deck" aria-live="polite"></div><div class="deck-act"></div></div>
+</section>
+
+<section class="ask-first" aria-labelledby="faq-h">
+  <h2 id="faq-h">Before you book</h2>
+  <div class="faq"></div>
+</section>
+</main>
+
+<footer class="night">
+  <picture><source media="(max-width:620px)" srcset="img/night-phone-720.webp 720w, img/night-phone.webp 1080w" sizes="100vw"><img src="img/night-1400.webp" srcset="img/night-1400.webp 1400w, img/night.webp 2400w" sizes="max(100vw,1100px)" loading="lazy" alt="The same kitchen at night. Everything is repaired, the lamp is on and a red toolbox sits by the sink."></picture>
+  <div class="last"><h2>Fixed by tonight?</h2><p class="lead">If someone’s free this afternoon, it could be.</p><a class="btn" href="app.html">Book a free visit</a></div>
+  <div class="foot"><span class="brand"><svg class="jaali" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><use href="#m"/></svg>LocalWorks</span><p>Plumbers, electricians and carpenters in Shivaji Nagar</p><nav aria-label="Footer"><a href="#repairs">Repairs</a><a href="#how">How it works</a><a href="#workers">For workers</a></nav></div>
+</footer>
+<script src="vendor/gsap.min.js" defer></script><script src="vendor/ScrollTrigger.min.js" defer></script><script src="vendor/Flip.min.js" defer></script>
+<script type="module" src="home.js"></script>
+</body>
+</html>

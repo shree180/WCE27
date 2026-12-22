@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalWorks app screens</title>
+<meta name="claude:search" content="App screens for LocalWorks, a repair booking service: six customer phone screens from request to receipt, two worker screens, and loading, empty and offline states. The buttons move between screens. People and prices are examples.">
+<meta name="description" content="App screens for the LocalWorks visual reference.">
+<link rel="icon" href="mark.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/familjen-latin.woff2" crossorigin>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="icons.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m" viewBox="0 0 48 48"><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(0 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(90 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(180 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(270 24 24)"/></symbol></svg>
+<nav class="ref" aria-label="Visual reference"><span>Visual reference. Not the live app.</span><a href="index.html">Home page</a><a href="app.html" aria-current="page">App screens</a><a href="kit.html">Design kit</a></nav>
+<main>
+<section class="set leak" aria-labelledby="a1">
+  <header><h1 id="a1">For the person with the <span data-noun>leak</span></h1><p class="lead">Six screens, one booking. The buttons work: each one takes you to the next screen. Names, reviews and prices are examples.</p></header>
+  <div class="row">
+    <figure id="s-home"><div class="phone" data-screen="home"></div><figcaption>Big pictures of the thing, not a form. The booking in progress comes first.</figcaption></figure>
+    <figure id="s-request"><div class="phone" data-screen="request"></div><figcaption>One question at a time, in the order you’d say them out loud.</figcaption></figure>
+    <figure id="s-workers"><div class="phone" data-screen="workers"></div><figcaption>Person first, price second. The two ways to hire sit side by side.</figcaption></figure>
+    <figure id="s-visit"><div class="phone" data-screen="visit"></div><figcaption>What happens next is bigger than what already happened.</figcaption></figure>
+    <figure id="s-quote"><div class="phone" data-screen="quote"></div><figcaption>The total is the largest thing on any screen. Declining is as easy as approving.</figcaption></figure>
+    <figure id="s-receipt"><div class="phone" data-screen="receipt"></div><figcaption>The kitchen comes back for the one moment worth celebrating.</figcaption></figure>
+  </div>
+</section>
+<section class="set spanner" id="offer" aria-labelledby="a2">
+  <header><h2 id="a2">For the person with the spanner</h2><p class="lead">Same parts, other side of the door. A worker sees where, when and what before saying yes.</p></header>
+  <div class="row">
+    <figure id="s-offer"><div class="phone" data-screen="offer"></div><figcaption>The three facts that decide the trip, then two buttons.</figcaption></figure>
+    <figure id="s-build"><div class="phone" data-screen="build"></div><figcaption>The worker sees the same total the customer will. Try the steppers.</figcaption></figure>
+  </div>
+</section>
+<section class="set states" aria-labelledby="a3">
+  <header><h2 id="a3">When it’s not going well</h2><p class="lead">Loading, nobody free and no signal. Each one says what happened and gives you a way on.</p></header>
+  <div class="row">
+    <figure><div class="phone" data-screen="loading"></div><figcaption>Loading is sunlight through the jaali, moving across the empty space.</figcaption></figure>
+    <figure><div class="phone" data-screen="nobody"></div><figcaption>Never a dead end: a nearby time, or open it for bids.</figcaption></figure>
+    <figure><div class="phone" data-screen="offline"></div><figcaption>What you typed is still there. Nothing was sent twice.</figcaption></figure>
+  </div>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalWorks design kit</title>
+<meta name="claude:search" content="Design kit for LocalWorks: paint colours, type, two-material icons, buttons, fields, motion and the kitchen picture system.">
+<meta name="description" content="Colour, type, icons, motion and parts for the LocalWorks visual reference.">
+<link rel="icon" href="mark.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/familjen-latin.woff2" crossorigin>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="icons.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m" viewBox="0 0 48 48"><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(0 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(90 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(180 24 24)"/><path d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z" transform="rotate(270 24 24)"/></symbol></svg>
+<nav class="ref" aria-label="Visual reference"><span>Visual reference. Not the live app.</span><a href="index.html">Home page</a><a href="app.html">App screens</a><a href="kit.html" aria-current="page">Design kit</a></nav>
+<main>
+<section class="k first" aria-labelledby="k0"><h1 id="k0">Everything comes from the kitchen</h1><p class="lead">Colour from the paint, icons from the fittings, light from the jaali, motion from the way things break and get fixed. If a new screen can’t point to something in the room, it doesn’t belong.</p></section>
+
+<section class="k white" aria-labelledby="k1"><h2 id="k1">Colour</h2><p class="lead">Sized by how much of the page each one gets. Contrast is measured live against its own text.</p><div class="paint"></div></section>
+
+<section class="k" aria-labelledby="k2"><h2 id="k2">Type</h2><p class="lead">One family, Familjen Grotesk. Weight and size do the work. It’s 33 KB for both files, rupee sign included.</p>
+  <div class="type"><div><p class="t1">₹0 visit</p><small>Display, 700, line height 0.88, tracking −5%. One per screen.</small></div><div><p class="t2">Approve the price</p><small>Heading, 700, line height 0.95, tracking −4%</small></div><div><p class="t3">Leaking tap, tomorrow 12–2 pm</p><small>Title, 650, line height 1.1, tracking −2.5%</small></div><div><p class="t4">The worker looks first, then sends labour and parts on separate lines. Nothing starts until you say yes.</p><small>Body, 450, 17px, line height 1.5. Never smaller than 14px.</small></div></div></section>
+
+<section class="k wall" aria-labelledby="k3"><h2 id="k3">Icons</h2><p class="lead">The object is solid. The part that breaks is brass. Tap one to see how it fails or works. Actions are plain lines, so nobody mistakes a button for a thing.</p><ul class="objs"></ul><ul class="ctrls"></ul></section>
+
+<section class="k" aria-labelledby="k4"><h2 id="k4">Motion</h2><p class="lead">Four movements. Each one tells you something. Everything else stays still, and with reduced motion on, all four jump to the result.</p><div class="moves4"></div></section>
+
+<section class="k white" aria-labelledby="k5"><h2 id="k5">Parts</h2><p class="lead">Real states. Tab through them, press them, type in them.</p><div class="parts">
+  <div><h3>Buttons</h3><p class="wrap"><button class="btn">Request a visit</button><button class="btn ink">Take it</button><button class="btn quiet">Decline</button><button class="btn" disabled>Request a visit</button></p><p class="why">Marigold is for the one step that moves the booking on. Decline is the same size, never a grey link.</p></div>
+  <div><h3>Send</h3><p class="wrap"><button class="btn sends" data-sends><span>Send price</span></button></p><p class="why">The label says what’s happening and the width never jumps.</p></div>
+  <div><h3>Fields</h3><p class="fld"><label for="f1">Your phone number</label><input id="f1" type="tel" inputmode="numeric" value="98220" aria-describedby="f1e" aria-invalid="true"><span id="f1e" class="err">That’s 5 digits. We need 10.</span></p><p class="why">The error counts what you typed. It clears as soon as it’s right.</p></div>
+  <div><h3>Choices</h3><div class="seg" role="group" aria-label="Example choice"><button aria-pressed="true">Choose someone</button><button aria-pressed="false">Ask for bids</button></div><p class="why">Two answers to one question. Three or more become a list.</p></div>
+</div></section>
+
+<section class="k" aria-labelledby="k6"><h2 id="k6">Pictures</h2><p class="lead">No stock photos and no image generator. The kitchen is a model written in code, so the paint, the light and what’s broken are all settings.</p>
+  <div class="pics"><img src="img/rani.webp" alt="The kitchen painted rani pink" loading="lazy" width="640" height="640"><img src="img/peacock.webp" alt="The kitchen painted peacock teal" loading="lazy" width="640" height="640"><img src="img/sky.webp" alt="The kitchen painted sky blue with red cupboards" loading="lazy" width="640" height="640"></div>
+  <pre tabindex="0" aria-label="Command that renders a kitchen"><code>python concept/scene/kitchen.py sky.png --paint sky --state broken</code></pre></section>
+</main>
+<script type="module" src="kit.js"></script>
+</body></html>
