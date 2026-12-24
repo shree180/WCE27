@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -396,6 +396,13 @@ test('static code is compressed only for clients that accept gzip, including HEA
   assert.equal(head.headers.get('content-length'), packed.headers.get('content-length'))
   assert.equal(await head.text(), '')
 })
+
+test('Cloudflare sends the same security headers as this server', async () => {
+  const { security } = await import('../server/shared.mjs');
+  const lines = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').split('\n').filter(line => line.startsWith('  '));
+  const { 'Cache-Control': perFile, ...expected } = security;
+  assert.deepEqual(Object.fromEntries(lines.map(line => line.trim().split(/: (.*)/s, 2))), expected);
+});
 
 test('unchanged static files are revalidated without sending them again', async t => {
   const { origin } = await serve(t, {databasePath: ':memory:'})

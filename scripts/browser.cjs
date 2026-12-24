@@ -3,10 +3,14 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict'),fs=require('node:fs');
 const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(out,{recursive:true});
 (async()=>{
-  const {createApp}=await import('../server/index.mjs');
-  const app=createApp({databasePath:':memory:',publicOrigin:''});
-  app.listen(0,'127.0.0.1');await require('node:events').once(app,'listening');
-  const url='http://127.0.0.1:'+app.address().port+'/';
+  // LOCALWORKS_URL points the walkthrough at a server that is already running. scripts/cloudflare.mjs uses it.
+  let app,url=process.env.LOCALWORKS_URL;
+  if(!url){
+    const {createApp}=await import('../server/index.mjs');
+    app=createApp({databasePath:':memory:',publicOrigin:''});
+    app.listen(0,'127.0.0.1');await require('node:events').once(app,'listening');
+    url='http://127.0.0.1:'+app.address().port+'/';
+  }
   let browser;const pages=[],errors=[];
   try{
     browser=await chromium.launch({channel:process.env.LOCALWORKS_BROWSER_CHANNEL??'chrome',headless:true});
@@ -137,5 +141,5 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
   }catch(e){
     for(const p of pages)console.log(p.url(),(await p.locator('body').innerText()).slice(-500));
     throw e;
-  }finally{await browser?.close();app.close()}
+  }finally{await browser?.close();app?.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

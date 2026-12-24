@@ -1,10 +1,8 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { apply, makeWorker, project, seed } from './domain.mjs'
 import { profileImage } from './photo.mjs'
+import { reject } from './shared.mjs'
 
 const deriveKey = promisify(scrypt)
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -36,70 +34,41 @@ function commandDigest(body) {
   return hash(JSON.stringify(keys.map(key => [key, body[key]])))
 }
 
-export function reject(status, message) {
-  throw Object.assign(new Error(message), { status })
-}
+export const tables = `
+  CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL CHECK(role IN ('customer', 'worker')), salt BLOB NOT NULL, password_hash BLOB NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS profile_photos (
+    account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    version TEXT NOT NULL, image BLOB NOT NULL CHECK(length(image) BETWEEN 1 AND 131072)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS workspaces (
+    id TEXT PRIMARY KEY, snapshot TEXT NOT NULL CHECK(json_valid(snapshot))
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL,
+    workspace TEXT REFERENCES workspaces(id), account TEXT REFERENCES accounts(id), demo_actor TEXT,
+    CHECK ((workspace IS NULL AND account IS NULL AND demo_actor IS NULL) OR
+           (workspace IS 'shared' AND account IS NOT NULL AND demo_actor IS NULL) OR
+           (workspace IS NOT NULL AND workspace != 'shared' AND account IS NULL AND demo_actor IS NOT NULL))
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+  CREATE INDEX IF NOT EXISTS session_workspace ON sessions(workspace);
+  CREATE TABLE IF NOT EXISTS operations (
+    workspace TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    actor TEXT NOT NULL, operation_key TEXT NOT NULL, digest TEXT NOT NULL,
+    PRIMARY KEY(workspace, actor, operation_key)
+  ) STRICT;
+  INSERT OR IGNORE INTO workspaces VALUES ('shared', '{"workers":[],"bookings":[],"issues":[]}');
+`
 
-function connect(path) {
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
-  const db = new DatabaseSync(path)
-  db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
-  const { user_version: version } = db.prepare('PRAGMA user_version').get()
-  if (version > 2) {
-    db.close()
-    throw new Error('Unsupported LocalWorks data version. Restore a compatible database or upgrade the app.')
-  }
-  db.exec(`
-    BEGIN IMMEDIATE;
-    CREATE TABLE IF NOT EXISTS accounts (
-      id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
-      role TEXT NOT NULL CHECK(role IN ('customer', 'worker')), salt BLOB NOT NULL, password_hash BLOB NOT NULL
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS profile_photos (
-      account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
-      version TEXT NOT NULL, image BLOB NOT NULL CHECK(length(image) BETWEEN 1 AND 131072)
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS workspaces (
-      id TEXT PRIMARY KEY, snapshot TEXT NOT NULL CHECK(json_valid(snapshot))
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL,
-      workspace TEXT REFERENCES workspaces(id), account TEXT REFERENCES accounts(id), demo_actor TEXT,
-      CHECK ((workspace IS NULL AND account IS NULL AND demo_actor IS NULL) OR
-             (workspace IS 'shared' AND account IS NOT NULL AND demo_actor IS NULL) OR
-             (workspace IS NOT NULL AND workspace != 'shared' AND account IS NULL AND demo_actor IS NOT NULL))
-    ) STRICT;
-    CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
-    CREATE INDEX IF NOT EXISTS session_workspace ON sessions(workspace);
-    CREATE TABLE IF NOT EXISTS operations (
-      workspace TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-      actor TEXT NOT NULL, operation_key TEXT NOT NULL, digest TEXT NOT NULL,
-      PRIMARY KEY(workspace, actor, operation_key)
-    ) STRICT;
-    INSERT OR IGNORE INTO workspaces VALUES ('shared', '{"workers":[],"bookings":[],"issues":[]}');
-    PRAGMA user_version = 2;
-    COMMIT;
-  `)
-  return db
-}
-
-export function openStore(path, demoEnabled = false) {
-  const db = connect(path)
+// `db` is the file in sqlite.mjs or the Durable Object in ../cloudflare/worker.mjs.
+// Both answer prepare(sql).get() and .run(), and transaction(fn), which undoes everything if fn throws.
+export function openStore(db, demoEnabled = false) {
+  const { transaction } = db
   let lastCleanup = 0
   let hashesRunning = 0
-
-  // All callbacks are synchronous. Never hold the write lock across password hashing or network I/O.
-  function transaction(fn, write = true) {
-    db.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN')
-    try {
-      const result = fn()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
-  }
 
   function read(id) {
     const row = db.prepare('SELECT snapshot FROM workspaces WHERE id = ?').get(id)
@@ -211,9 +180,11 @@ export function openStore(path, demoEnabled = false) {
   }
 
   function register({ id, email, name, role, worker, salt, digest }) {
-    const result = db.prepare('INSERT INTO accounts (id, name, email, role, salt, password_hash) ' +
-      'VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING').run(id, name, email, role, salt, digest)
-    if (!result.changes) reject(409, 'This email is already registered. Try signing in.')
+    if (db.prepare('SELECT 1 FROM accounts WHERE email = ?').get(email)) {
+      reject(409, 'This email is already registered. Try signing in.')
+    }
+    db.prepare('INSERT INTO accounts (id, name, email, role, salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, name, email, role, salt, digest)
     if (worker) {
       const state = read(SHARED)
       state.workers.push(worker)
@@ -315,5 +286,5 @@ export function openStore(path, demoEnabled = false) {
     })
   }
 
-  return { handle, photo, close: () => db.close() }
+  return { handle, photo, close: db.close }
 }

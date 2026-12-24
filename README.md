@@ -15,9 +15,23 @@ node server/index.mjs
 
 Open [LocalWorks](http://127.0.0.1:4427). Without a port setting the server listens on 4396. The local database is created automatically under `data/localworks.sqlite`. The old LocalWorks folder and database remain separate.
 
-## Deploy
+## Deploy to Cloudflare
 
-The repository includes a Render Blueprint for a free Node.js 24 web service. Deploy it from the Render dashboard, then confirm the service URL matches `PUBLIC_ORIGIN` in `render.yaml`. Render's free filesystem is ephemeral, so the SQLite database may reset after deploys or restarts; use a paid persistent disk for reliable data.
+LocalWorks runs as one [Cloudflare Worker](https://developers.cloudflare.com/workers/static-assets/). Cloudflare serves `public/`, and [worker.mjs](cloudflare/worker.mjs) answers `/api/` with a SQLite database that Cloudflare creates on the first deploy. There is no database to set up and no key to add.
+
+1. In the Cloudflare dashboard open **Workers & Pages**, select **Create application**, then **GitHub**, and choose this repository.
+2. Name it `localworks`, the same as in [wrangler.jsonc](wrangler.jsonc). Leave the build command empty and keep `npx wrangler deploy` as the deploy command.
+3. Select **Save and Deploy**. The site opens at `localworks.<your subdomain>.workers.dev`. Every push to `main` deploys again and keeps the data.
+
+It is a Worker and not a Pages project because a Pages function on the free plan gets 10 ms of processing per request, and checking one password takes about 200 ms. The database would also need a separate Worker.
+
+To try the Cloudflare version on your computer:
+
+```bash
+npm run cloudflare
+```
+
+Vercel builds are switched off in `vercel.json`, because Vercel cannot run this server as it is. `render.yaml` still describes a Render service, whose free storage is temporary.
 
 ## Homepage
 
@@ -50,6 +64,8 @@ Run `node scripts/home-browser.cjs` for search, all repair links, the example qu
 
 Run `node scripts/worst-case-browser.cjs` to fill every screen with long, one-letter and non-Latin names, maximum prices, full-length notes and a 29-booking history. It checks for overflow, small targets and raw values at four widths. Set `LOCALWORKS_SCREENSHOT_PATH` to keep the captures.
 
+Run `node scripts/cloudflare.mjs --browser` to repeat the walkthrough on Cloudflare’s runtime on your computer. It also checks sign-in, photos, refused changes, and that data survives a restart. It downloads Wrangler, uses a temporary database and deploys nothing.
+
 Run `node scripts/access-browser.cjs` to check larger text, keyboard search, long names, five-digit prices and forced-colour selection. Set the environment variable `LOCALWORKS_LARGE_TEXT` to `1` for 200% text instead of 125%.
 
-There is no build step and no runtime dependency. The kitchen pictures are already rendered. See [asset credits](docs/assets.md) to change them.
+There is no build step and no runtime dependency. Wrangler is needed only to run or deploy the Cloudflare version. The kitchen pictures are already rendered. See [asset credits](docs/assets.md) to change them.

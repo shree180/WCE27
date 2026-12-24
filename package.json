@@ -11,6 +11,8 @@
     "browser:home": "node scripts/home-browser.cjs",
     "browser:worst": "node scripts/worst-case-browser.cjs",
     "browser": "node scripts/browser.cjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "cloudflare": "npx wrangler@4 dev",
+    "cloudflare:test": "node scripts/cloudflare.mjs --browser"
   }
 }
