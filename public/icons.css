@@ -1,0 +1,36 @@
+/* Two-material icons. The object takes the text colour; the part that breaks is brass. */
+.ob{--part:var(--marigold,#ffb81c);display:block;overflow:visible;flex:none}
+.ln{display:block;flex:none}
+.ob .p{fill:var(--part)}
+.ob .d{fill:var(--cut,#fff)}
+.ob *{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){
+  .moves:is(:hover,:focus-visible,.on) .drip{animation:drip .9s cubic-bezier(.5,0,.9,.6) 2}
+  .moves:is(:hover,:focus-visible,.on) :is(.bub1,.bub2,.bub3){animation:bub .8s ease-in-out 2}
+  .moves:is(:hover,:focus-visible,.on) .bub2{animation-delay:.12s}.moves:is(:hover,:focus-visible,.on) .bub3{animation-delay:.22s}
+  .ob .spray{transform-origin:0% 60%}.moves:is(:hover,:focus-visible,.on) .spray{animation:spray .32s ease-out 3}
+  .moves:is(:hover,:focus-visible,.on) .flush{animation:push .45s ease-out}
+  .ob .turn{transform-origin:30% 90%}.moves:is(:hover,:focus-visible,.on) .turn{animation:turn .8s cubic-bezier(.77,0,.175,1)}
+  .moves:is(:hover,:focus-visible,.on) .rock{animation:push .4s ease-out}
+  .ob .spin3{transform-box:view-box;transform-origin:24px 23px}.moves:is(:hover,:focus-visible,.on) .spin3{animation:spin 1.1s cubic-bezier(.45,0,.2,1)}
+  .moves:is(:hover,:focus-visible,.on) :is(.glowbulb,.rays){animation:lit .5s steps(1)}
+  .ob .blades{transform-box:view-box;transform-origin:24px 20px}.moves:is(:hover,:focus-visible,.on) .blades{animation:spin .9s cubic-bezier(.45,0,.2,1)}
+  .moves:is(:hover,:focus-visible,.on) .press{animation:push .3s ease-out 2}.moves:is(:hover,:focus-visible,.on) .waves{animation:ring .3s ease-out 2}
+  .ob .swing{transform-origin:0 50%}.moves:is(:hover,:focus-visible,.on) .swing{animation:swing .8s cubic-bezier(.32,.72,0,1)}
+  .ob .hang{transform-origin:100% 0}.moves:is(:hover,:focus-visible,.on) .hang{animation:hang .9s cubic-bezier(.3,.7,.3,1)}
+  .moves:is(:hover,:focus-visible,.on) .screwin{animation:screwin .55s cubic-bezier(.23,1,.32,1)}
+  .moves:is(:hover,:focus-visible,.on) .drop{animation:screwin .5s cubic-bezier(.23,1,.32,1)}
+  .ob .lean{transform-origin:30% 0}.moves:is(:hover,:focus-visible,.on) .lean{animation:lean .7s cubic-bezier(.32,.72,0,1)}
+}
+@keyframes drip{0%{transform:translateY(-3px) scale(.3);opacity:0}30%{transform:none;opacity:1}100%{transform:translateY(9px);opacity:0}}
+@keyframes bub{50%{transform:translateY(-4px)}}
+@keyframes spray{0%{transform:scale(.4);opacity:.3}60%{opacity:1}100%{transform:scale(1.08)}}
+@keyframes push{40%{transform:scale(.78)}}
+@keyframes turn{0%,100%{transform:none}50%{transform:rotate(-26deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes lit{0%,40%{opacity:.15}20%,60%{opacity:1}}
+@keyframes ring{0%{transform:scale(.88);opacity:.2}}
+@keyframes swing{45%{transform:scaleX(.62)}}
+@keyframes hang{0%{transform:rotate(0)}35%{transform:rotate(-15deg)}60%{transform:rotate(-9deg)}100%{transform:none}}
+@keyframes screwin{0%{transform:translateY(5px);opacity:.2}}
+@keyframes lean{0%{transform:rotate(-16deg)}}

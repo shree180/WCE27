@@ -2,54 +2,87 @@
 
 LocalWorks helps a household in Shivaji Nagar find a local repair worker, agree on the work and price, and keep a shared record. Use the [product brief](PRODUCT.md) for rules and the [screen gallery](docs/preview.html) for visual reference.
 
-## Approved direction
+## Direction
 
-**Daylight** is the customer experience and the common foundation for sign-in, account, request, worker list, bid, job and receipt screens. **Blueprint** highlights the worker’s next invitation, its review screen and the invitation to join as a worker. Keep the shared estimate identical for both people. A role change should never change the meaning of a price or decision.
+**One kitchen in Shivaji Nagar supplies everything.** If a new screen can’t point to something in the room, it doesn’t belong.
 
-| Visual reference | What to preserve |
+| In the room | In the app |
 | --- | --- |
-| [Customer home](docs/screens/home-390.png) and [desktop](docs/screens/home-1440.png) | An open, pale blue field, a single search action, the cutaway kitchen and real links on the fittings |
-| [Visit request](docs/screens/request-390.png) | Tinted selections, solid submit button, ₹0 term beside it |
-| [Worker list](docs/screens/directory-320.png) | Public job details on demand, prominent profiles and direct hire, bidding beside availability |
-| [Worker offer](docs/screens/offer-390.png) and [invitation](docs/screens/invitation-390.png) | Navy isolates the decision, sky identifies the next action, the reason comes from the offer |
-| [Quote change](docs/screens/revision-320.png) and [paused record](docs/screens/paused-390.png) | One price comparison, the changed line, reason and signed difference, an explicit decision next to any paused amount |
-| [Work receipt](docs/screens/receipt-390.png) | Paper edge, tabular amounts, green completion mark, both confirmations and the booking reference |
+| The teal wall | The band behind the header and the job title on every screen |
+| Marigold cupboard doors | The main action, and whose turn it is |
+| Jaali light on the wall | The mark, the loading state and the tile behind a worker’s initial |
+| The sun moving across the wall | Choosing 9–11 am, 12–2 pm or 3–5 pm |
+| Lamp on, sky dark | A completed job and the end of the home page |
+| The pink, blue and green kitchens | Jobs a worker can take. Pink always means an offer waiting for a worker |
 
-The kitchen and tools supply the colour and character. Keep the white service gallery neutral. Earlier cream, green and mixed pastel treatments gave too much weight to decoration. Keep the fast still illustration with keyboard and touch links. Avoid live 3D dependencies, invented worker claims and decorative switches.
+One idea carries the product: **the price can’t change without you**. The home page proves it with an example quote that visitors can approve or decline. The same table, tinted line and pair of decisions appear in a real booking.
 
-## Colour and typography
+| Screen | What to preserve |
+| --- | --- |
+| [Home](docs/screens/home-390.png) and [desktop](docs/screens/home-1440.png) | One question, one search, and six broken things that repair themselves when tapped |
+| [Visit request](docs/screens/request-390.png) | The wall lit for the chosen time, and the ₹0 term beside the action |
+| [Worker list](docs/screens/directory-320.png) | Photo or initial, record and one Hire button in the first screen |
+| [Worker offer](docs/screens/offer-390.png) and [invitation](docs/screens/invitation-390.png) | Pink marks the one offer waiting for a decision |
+| [Quote change](docs/screens/revision-320.png) and [paused record](docs/screens/paused-390.png) | The changed line, the reason, the signed difference and both decisions together |
+| [Work receipt](docs/screens/receipt-390.png) | The kitchen at night, the same table and both confirmations |
 
-The shared `:root` block in [styles.css](public/styles.css) owns the palette, fonts, elevation and interaction colours. Use its roles in component styles. If the brand changes, update the browser fallback in [index.html](public/index.html) and the embedded [SVG mark](public/mark.svg) at the same time.
+## Colour
 
-| CSS role | Value | Use |
+The `:root` block in [styles.css](public/styles.css) owns every colour. If the wall changes, update the theme colour in [index.html](public/index.html), the [mark](public/mark.svg) and the paint in [kitchen.py](scene/kitchen.py).
+
+| Token | Value | Use |
 | --- | --- | --- |
-| `--hero` / `--white` | `#F3F7FE` / `#FFFFFF` | Daylight background and working paper |
-| `--ink` / `--muted` | `#102342` / `#4A5C76` | Main type and supporting details |
-| `--accent` / `--deep` | `#174ECD` / `#0B369F` | Next action and its interactive state |
-| `--soft` / `--focus` | `#E7F0FF` / `#1351C5` | Selected control fill and keyboard outline |
-| `--field` / `--line` | `#697D9B` / `#DCE4F2` | Interactive edges and quiet dividers |
-| `--offer` / `--offer-accent` | `#122341` / `#A9D6FF` | Worker offer panel and action |
-| `--change` / `--change-ink` | `#FFF3C6` / `#744500` | Changed price or scope and signed difference |
-| `--success` / `--danger` | `#096957` / `#9B2616` | Confirmed completion or active availability, and errors or destructive actions |
+| `--wall` / `--wall-deep` / `--night` | `#006B6A` / `#00393D` / `#02161F` | The band, its dark controls, and the footer |
+| `--marigold` | `#FFB81C` | The main action, a selected choice, “Your turn” |
+| `--ink` / `--soft` | `#04282C` / `#486568` | Text and supporting text |
+| `--ceramic` / `--paper` | `#F1F5F3` / white | The page and the sheets on it |
+| `--pink` | `#F3A9B9` | An offer waiting for a worker |
+| `--change` / `--change-ink` | `#FFE9E2` / `#8E160C` | Only what changed in a quote. Never decoration |
+| `--leaf` / `--chilli` | see the file | Completed, and errors or destructive actions |
 
-Use the locally hosted Manrope for headings and DM Sans for controls, explanations and prices. Keep base text at 1rem. Use tabular figures and right-aligned money columns. Let names and repair descriptions wrap. Keep dates, numbers and the ₹ symbol together when possible. Never use colour alone to convey the decision.
+Marigold text on the wall reaches only 3.7:1. Use it for bars and large type, and white for small labels. Colour never carries a decision alone.
 
-## Layout and behaviour
+## Type
 
-- Keep the customer’s task in reach. The rotating word must never push the search field. Display the area, ₹0 visit fee and approval terms without requiring a help page.
-- Keep the home container near 1280 px and working forms near 1090 px. Use the existing responsive gutters. On narrow screens put the decision before supporting details. Allow the calendar, tabs, button groups and long numbers to reflow when type grows.
-- Use filled blue for the action that advances the step. For a selection, use a pale fill, thicker edge and stronger text. On a navy offer, use a sky action with dark ink and a clear outlined alternative. Give repeated worker actions names that include the worker.
-- When workers are available, offer direct hiring first. Place Invite bids beside the available count. When no worker matches, make bidding easy to reach along with rescheduling and cancellation.
-- Keep prices and actions visible immediately. Present old and proposed terms in the same table and highlight only changed lines. Show a signed difference or “Same total”. Preserve the reason, scope and hold message. Keep approval and decline together on a small phone.
-- Label the current amount “Declined quote”, “Pending approval” or “Approved quote” when paused. A pause and a quote decision have independent meanings. Do not label a declined quote as an amount due.
-- Use the same receipt for both roles. Preserve the separate completion timestamps, let print work without backgrounds, and distinguish the work record from a payment receipt.
+**Familjen Grotesk**, one variable file from 400 to 700. Headlines are 700 with tight tracking, about −0.05em, and labels are 600. Vietnamese and extended Latin letters download only when a name needs them, and so does **Anek Devanagari**.
 
-## Interaction and accessibility
+`font-synthesis` is off. A weight above 700 would make the browser smear the letters, so 700 is the maximum.
 
-Use a 44 px hit area for primary touch controls. Keep keyboard focus visible on the group and on the specific button inside search. Test Clear, Search, kitchen shortcuts, catalogue tabs, dialog return and the selected visit time. Use a light ring on navy. Respect forced colours, reduced motion and native page zoom.
+Money is right-aligned. A changing price rolls or counts to the new amount so the difference is seen. Names and descriptions wrap in full. Truncate only the account name in the header and the reminder on the home page.
 
-The headline rotates every 2.8 seconds. The repair links pause on hover and continue when the pointer leaves. The hero and Common repairs controls pause or resume both animations. Reduced motion shows a static headline and the complete link set. A delayed catalogue shows immediate interaction feedback followed by “Opening…” after 180 ms. Use the native repair route if the catalogue fails.
+## Pictures
+
+There are no stock photos. [kitchen.py](scene/kitchen.py) models the room and renders it, so paint, hour, damage and camera are settings. See [asset credits](docs/assets.md). A worker without a photo gets their initial on a painted tile. Never present a picture as a registered worker.
+
+## Icons
+
+All icons are drawn for this project in [icons.js](public/icons.js), in two families that must not mix:
+
+- **Objects** are solid, on a 48-unit grid, and the part that needs fixing is marigold. Each of the 15 repairs has its own.
+- **Controls** are a single 2.25 px line, so nobody mistakes an action for an object.
+
+## Rules
+
+- The band holds where you are. A white sheet overlaps it and holds what to do.
+- Corners are 14 px on controls and 22 px on sheets. Shadows appear only on things that float: dialogs, menus, and the bar with both quote decisions.
+- One marigold button per decision. In a list of workers, each row can have one.
+- Label examples as examples. Do not add ratings, counts or testimonials that the database cannot prove.
+- Offer direct hiring first with Invite bids beside the count. When no worker matches, put bidding, rescheduling and cancellation within reach.
+- Label the amount “Declined quote”, “Pending approval” or “Approved quote” when paused. A declined quote is never an amount due.
+
+## Motion
+
+Things move the way they would in the room. A shelf swings and settles, a tap drips, the sun crosses the wall. A repair icon plays its fault once on hover.
+
+- The kitchen runs on one [spring](public/spring.js). It starts from wherever the object is now, so an interrupted repair never jumps.
+- Movement answers a tap, a scroll or a change of state. The drip and the flickering lamp are the only things that move unprompted, because they show what’s broken. Repairing them stops them, and they pause off screen.
+- Booking pages move only to show a change, such as the amount in a revised quote.
+- Reduced motion goes straight to the result, everywhere.
+
+## Accessibility
+
+Touch targets are at least 44 px. Focus is visible everywhere, light on teal and dark on marigold. The kitchen has a plain list of the same six repairs. Selections survive forced colours. Layouts hold at 320 px with 200% text.
 
 ## Review before release
 
-Run `node scripts/check.mjs` and `node --test tests/*.test.mjs`. With Playwright and Chrome available, run the scripts in the [README](README.md#checks) against isolated data. Verify 320 × 568, 390 × 844 and desktop. Check long names, large text, a price decrease, a same-price scope change, decline then pause, and a refreshed receipt. Keep screenshots synthetic. Use a real phone and screen reader before a public launch.
+Run the checks in the [README](README.md#checks). Look at the captures as well: the automated checks catch overflow, not poor spacing or split words. Use a real phone and a screen reader before a public launch.

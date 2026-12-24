@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalogue, search, resolveRequest, suggestions, stageName} from '../public/catalogue.js';
-import {home, historyView, workerView, catalogueView} from '../public/views.js';
+import {home, historyView, workerView} from '../public/views.js';
 const actor={id:'customer',role:'customer',name:'Test'};
 const workers=[{id:'ravi',name:'Ravi',trade:'Plumbing',optedIn:true}];
 const base={id:'LW-1001',task:'Leaking tap',trade:'Plumbing',date:'2026-12-29',window:'12:00',assignedId:'ravi',updatedAt:30,stage:'APPROVED',quotes:[]};
 const changed={...base,id:'LW-1002',updatedAt:20,stage:'QUOTED',quotes:[{version:1,total:650,approved:true},{version:2,total:700}]};
 const state={actor,workers,demo:true,bookings:[base,changed]};
 test('all 15 services have unique valid deep links, other paths never select a fallback',()=>{
+ const page=home({actor:null,workers:[],bookings:[]});
  assert.equal(catalogue.length,15);
  for(const [index,item] of catalogue.entries()){
    assert.equal(resolveRequest(item.trade,String(index)).item,item);
-   assert.ok(catalogueView().includes('#request/'+item.trade+'/'+index+'"'));
+   assert.ok(page.includes('href="#request/'+item.trade+'/'+index+'">'+item.task+'<'));
    assert.equal(search(item.task)[0],item);
  }
  for(const idx of ['6','-1','01','0x0','constructor','','99']) assert.equal(resolveRequest('Plumbing',idx),null);
@@ -31,7 +32,8 @@ test('customer home exposes each trade once and keeps the visit terms beside sea
  const html=home({...state,bookings:[]});
  assert.deepEqual([...html.matchAll(/data-trade="([^"]+)"/g)].map(match=>match[1]),
    [...new Set(catalogue.map(item=>item.trade))]);
- assert.match(html,/aria-label="Search repairs"[\s\S]*₹0 visit fee[\s\S]*approve the repair price first/i);
+ assert.match(html,/aria-label="Search repairs"/);
+ assert.match(html,/₹0 visit fee[\s\S]*approve the repair price first[\s\S]*id="find"/i);
  assert.doesNotMatch(html,/<canvas|three\.module|tap-model/);
 });
 test('worker home explains only the open offer and removes the decision after a pause',()=>{
@@ -64,20 +66,14 @@ test('only customers see rebooking, no note is embedded, HTML is escaped',()=>{
  assert.doesNotMatch(workerView(w),/Change worker/);
 });
 
-test('the illustrated kitchen and moving repair links use real catalogue routes',()=>{
+test('the home page lists every repair once and labels the example quote',()=>{
  const content=home({actor:null,workers:[],bookings:[]});
- const rows=content.split('class="repair-group"').slice(1);
- assert.equal(rows.length,2);
- const destinations=row=>Array.from(row.split('</div>')[0].matchAll(/href="(#request\/[^"]+)"/g),m=>m[1]).sort();
- assert.deepEqual(destinations(rows[0]),catalogue.map((item,index)=>'#request/'+item.trade+'/'+index).sort());
- assert.deepEqual(destinations(rows[0]),destinations(rows[1]));
- assert.ok(rows[1].startsWith(' aria-hidden="true"'));
- assert.equal(rows[1].split('</div>')[0].match(/tabindex="-1"/g).length,catalogue.length);
- const shortcuts=[...content.matchAll(/class="repair-point \w+" aria-label="([^"]+)" href="#request\/(\w+)\/(\d+)"/g)];
- assert.equal(shortcuts.length,3);
- for(const [,label,trade,index] of shortcuts)assert.equal(resolveRequest(trade,index).item.task,label);
- assert.match(content,/aria-controls="repair-title repair-strip"/);
+ const links=[...content.matchAll(/href="(#request\/[^"]+)"/g)].map(match=>match[1]);
+ assert.equal(new Set(links).size,links.length);
+ assert.equal(links.filter(link=>/\d$/.test(link)).length,catalogue.length);
+ for(const trade of new Set(catalogue.map(item=>item.trade)))assert.ok(links.includes('#request/'+trade+'/custom'));
  assert.match(content,/Example quote/);
+ assert.match(content,/₹650<\/td><td>₹700/);
  assert.match(content,/data-act="worker-join"/);
  assert.doesNotMatch(home(state),/data-act="worker-join"/);
 });

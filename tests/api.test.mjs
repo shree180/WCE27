@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -74,7 +74,7 @@ test('the web root serves only public assets and uses a restrictive content poli
   for (const path of ['/server/index.mjs', '/assets/..%2f..%2fserver/index.mjs', '/data/localworks.sqlite', '/.env']) {
     assert.equal((await fetch(origin + path)).status, 404);
   }
-  const head = await fetch(origin + '/assets/manrope.woff2', { method: 'HEAD' });
+  const head = await fetch(origin + '/fonts/familjen-latin.woff2', { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('content-type'), 'font/woff2');
   assert.equal(await head.text(), '');
@@ -380,9 +380,9 @@ test('default marketplace persists bids across restarts and rechecks assignment 
   await w.command({type:'done',id,revision:message.revision,version:1},'premature-done',409);
 });
 
-test('static picker is compressed only for clients that accept gzip, including HEAD', async t => {
+test('static code is compressed only for clients that accept gzip, including HEAD', async t => {
   const { origin } = await serve(t, {databasePath: ':memory:'})
-  const get = (enc, method = 'GET') => fetch(origin + '/assets/trade-picker.js', {
+  const get = (enc, method = 'GET') => fetch(origin + '/booking.js', {
     method, headers: { 'Accept-Encoding': enc }
   })
   const plain = await get('gzip;q=0, identity')
@@ -395,4 +395,29 @@ test('static picker is compressed only for clients that accept gzip, including H
   const head = await get('gzip', 'HEAD')
   assert.equal(head.headers.get('content-length'), packed.headers.get('content-length'))
   assert.equal(await head.text(), '')
+})
+
+test('Cloudflare sends the same security headers as this server', async () => {
+  const { security } = await import('../server/shared.mjs');
+  const lines = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').split('\n').filter(line => line.startsWith('  '));
+  const { 'Cache-Control': perFile, ...expected } = security;
+  assert.deepEqual(Object.fromEntries(lines.map(line => line.trim().split(/: (.*)/s, 2))), expected);
+});
+
+test('unchanged static files are revalidated without sending them again', async t => {
+  const { origin } = await serve(t, {databasePath: ':memory:'})
+  for (const path of ['/booking.js', '/fonts/familjen-latin.woff2']) {
+    const get = (headers = {}, method = 'GET') => fetch(origin + path, { method, headers })
+    const first = await get()
+    const etag = first.headers.get('etag')
+    assert.match(etag, /^W\/"[\w-]+"$/)
+    assert.ok((await first.arrayBuffer()).byteLength > 0)
+    for (const method of ['GET', 'HEAD']) {
+      const again = await get({ 'If-None-Match': '"other", ' + etag }, method)
+      assert.equal(again.status, 304)
+      assert.equal(again.headers.get('etag'), etag)
+      assert.equal((await again.arrayBuffer()).byteLength, 0)
+    }
+    assert.equal((await get({ 'If-None-Match': '"stale"' })).status, 200)
+  }
 })

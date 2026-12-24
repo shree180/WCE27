@@ -1,36 +1,22 @@
 import { readFile, realpath } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { gzip } from 'node:zlib'
 import { promisify } from 'node:util'
 import { extname, isAbsolute, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { openStore, reject } from './store.mjs'
+import { actions, bodyLimit, explain, photoRoute, rateLimiter, readContext, readJson, reject, security, sessionCookie } from './shared.mjs'
+import { openFile } from './sqlite.mjs'
+import { openStore } from './store.mjs'
 
 const root = fileURLToPath(new URL('../public/', import.meta.url))
 const database = fileURLToPath(new URL('../data/localworks.sqlite', import.meta.url))
-const bodyLimit = 16 * 1024
-const actions = new Set(['command', 'photo', 'register', 'login', 'logout'])
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.avif': 'image/avif',
-}
-
-function securityHeaders(res) {
-  res.setHeader('Content-Security-Policy', [
-    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
-  ].join('; '))
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'DENY')
-  res.setHeader('X-Robots-Tag', 'noindex, nofollow')
-  res.setHeader('Referrer-Policy', 'no-referrer')
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
-  res.setHeader('Cache-Control', 'no-store')
 }
 
 function json(res, status, data) {
@@ -62,64 +48,25 @@ async function staticFile(path, req, res) {
     if (['ENOENT', 'EISDIR', 'ENOTDIR', 'EACCES'].includes(error.code)) reject(404, 'File not found.')
     throw error
   }
-  if (contents.length >= 1024 && type.startsWith('text/')) {
-    res.setHeader('Vary', 'Accept-Encoding')
+  // The browser asks each time, but an unchanged file costs one short reply instead of a download.
+  // The tag is weak because gzip and plain copies share it.
+  const etag = 'W/"' + createHash('sha256').update(contents).digest('base64url').slice(0, 22) + '"'
+  res.setHeader('ETag', etag)
+  res.setHeader('Cache-Control', 'no-cache')
+  const compressible = contents.length >= 1024 && type.startsWith('text/')
+  if (compressible) res.setHeader('Vary', 'Accept-Encoding')
+  if ((req.headers['if-none-match'] ?? '').split(',').some(value => value.trim() === etag)) {
+    res.writeHead(304)
+    return res.end()
+  }
+  if (compressible) {
     if (acceptsGzip(req.headers['accept-encoding'])) {
       contents = await compress(contents)
       res.setHeader('Content-Encoding', 'gzip')
     }
   }
-  res.writeHead(200, { 'Content-Type': type, 'Content-Length': contents.length, 'Cache-Control': 'no-cache' })
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': contents.length })
   res.end(req.method === 'HEAD' ? undefined : contents)
-}
-
-async function parseBody(req, limit) {
-  if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
-    reject(415, 'Send UTF-8 JSON with Content-Type application/json.')
-  }
-  if (Number(req.headers['content-length']) > limit) reject(413, 'Request is too large.')
-  const chunks = []
-  let size = 0
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    size += chunk.length
-    if (size > limit) reject(413, 'Request is too large.')
-    chunks.push(chunk)
-  }
-  let value
-  try {
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
-    value = JSON.parse(text, (key, item, context) => {
-      // Check the original spelling before floating-point rounding hides a decimal or exponent.
-      if (typeof item === 'number' && (!Number.isSafeInteger(item) || !/^\d+$/.test(context.source))) {
-        reject(400, 'Use whole numbers written with digits only.')
-      }
-      return item
-    })
-  } catch (error) {
-    if (error.status) throw error
-    reject(400, 'Send valid JSON.')
-  }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) reject(400, 'Send one JSON object.')
-  return value
-}
-
-function rateLimiter() {
-  const counts = new Map()
-  let reset = Date.now() + 60_000
-  return (ip, route, res) => {
-    const now = Date.now()
-    if (now >= reset) {
-      counts.clear()
-      reset = now + 60_000
-    }
-    const usage = counts.get(ip) ?? { total: 0, auth: 0 }
-    counts.set(ip, usage)
-    const auth = route === 'login' || route === 'register'
-    if (++usage.total > 240 || (auth && ++usage.auth > 12)) {
-      res.setHeader('Retry-After', Math.ceil((reset - now) / 1000))
-      reject(429, 'Too many attempts. Try again in a minute.')
-    }
-  }
 }
 
 function checkOrigin(req, canonical) {
@@ -144,53 +91,41 @@ export function createApp({
   }
   const secure = canonical?.protocol === 'https:'
   const cookieName = secure ? '__Host-localworks' : 'localworks-web'
-  const store = openStore(databasePath, demoEnabled)
+  const store = openStore(openFile(databasePath), demoEnabled)
   const limit = rateLimiter()
   const config = { requestTimeout: 20_000, headersTimeout: 10_000, maxHeaderSize: 16_384 }
   const server = createServer(config, async (req, res) => {
-    securityHeaders(res)
+    for (const [name, value] of Object.entries(security)) res.setHeader(name, value)
     try {
       checkOrigin(req, canonical)
       const path = req.url.split('?')[0]
       if (!path.startsWith('/api/')) return await staticFile(path, req, res)
       const route = path.slice(5)
-      limit(req.socket.remoteAddress, route, res)
-      const photo = /^photos\/([a-f0-9-]{36})\/([a-f0-9-]{36})$/.exec(route)
+      limit(req.socket.remoteAddress, route)
+      const photo = photoRoute.exec(route)
       if (!photo && route !== 'state' && !actions.has(route) &&
           !(demoEnabled && ['reset', 'switch'].includes(route))) reject(404, 'No such endpoint.')
       const method = route === 'state' || photo ? 'GET' : 'POST'
-      if (req.method !== method) {
-        res.setHeader('Allow', method)
-        reject(405, 'Use ' + method + ' for this endpoint.')
-      }
-      const body = method === 'POST' ? await parseBody(req, route === 'photo' ? 176 * 1024 : bodyLimit) : undefined
-      const cookies = (req.headers.cookie ?? '').split(';').map(part => part.trim())
-      const context = {
-        cookie: cookies.find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1),
-        csrf: req.headers['x-csrf-token'],
-        key: req.headers['idempotency-key'],
-      }
+      if (req.method !== method) reject(405, 'Use ' + method + ' for this endpoint.', { allow: method })
+      const body = method === 'POST' ? await readJson(req.headers['content-type'], req.headers['content-length'],
+        req.iterator({ destroyOnReturn: false }), bodyLimit(route)) : undefined
+      const context = readContext(name => req.headers[name], cookieName)
       if (photo) {
         const data = store.photo(context.cookie, photo[1], photo[2])
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': data.length })
         return res.end(data)
       }
       const result = await store.handle(route, context, body)
-      if (result.cookie) {
-        res.setHeader('Set-Cookie', cookieName + '=' + result.cookie +
-          '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + result.maxAge + (secure ? '; Secure' : ''))
-      }
+      if (result.cookie) res.setHeader('Set-Cookie', sessionCookie(cookieName, result, secure))
       json(res, 200, result.body)
     } catch (error) {
       req.resume()
       if (res.destroyed || res.headersSent) return
       if (error.status === 413) res.setHeader('Connection', 'close')
-      if (error.status) return json(res, error.status, { error: error.message })
-      if (error.code === 'ERR_SQLITE_ERROR') {
-        return json(res, 503, { error: 'Storage is unavailable. Reload and retry the same action.' })
-      }
-      console.error('LocalWorks request failed:', error.code || error.name)
-      json(res, 500, { error: 'Could not complete this action. Refresh and try again.' })
+      if (error.retryAfter) res.setHeader('Retry-After', error.retryAfter)
+      if (error.allow) res.setHeader('Allow', error.allow)
+      const [status, message] = explain(error)
+      json(res, status, { error: message })
     }
   })
   server.on('close', store.close)

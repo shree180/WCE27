@@ -1,19 +1,36 @@
-# Interface assets and source
+# Asset credits
 
-The selected LocalWorks concept supplies the original illustrated tap, plug and hammer in [trades.webp](../public/assets/trades.webp). The layout crops the shared artwork by trade. The LocalWorks mark is [local SVG](../public/mark.svg). [The leak picker](../public/tap.js) uses the original [tap still](../public/assets/tap.webp) and native controls. The interactive 3D model and runtime libraries were removed.
+- **Type:** [Familjen Grotesk](https://github.com/Familjen-Grotesk/Familjen-Grotesk), [SIL Open Font Licence](../public/fonts/familjen-OFL.txt), as Latin, extended Latin and Vietnamese subsets. Devanagari uses [Anek](https://github.com/EkType/Anek) by Ek Type, [SIL Open Font Licence](../public/fonts/anek-OFL.txt).
+- **Kitchen:** modelled in code for this project and rendered with Blender’s path tracer. No stock photo or image generator was used.
+- **Icons, tap diagram and mark:** drawn as SVG for this project in [icons.js](../public/icons.js), [tap.js](../public/tap.js) and [mark.svg](../public/mark.svg).
+- **Test fixture:** [the walkthrough](../scripts/browser.cjs) uploads two kitchen pictures as worker photos. The names, phone number and ratings in the captures are fictional.
 
-- [Manrope](../public/assets/OFL.txt) and [DM Sans](../public/assets/dm-sans-OFL.txt) are self-hosted.
-- [Lucide](https://lucide.dev/) supplies [core SVGs](../public/icons.js) and [additional icons](../public/glyphs.js). See the [original licence](../public/assets/lucide-license.txt) and [current licence](../public/assets/lucide-current.txt).
-- The [trade picker](../ui/controls.jsx) uses the [shadcn/ui Base Nova dialog](https://ui.shadcn.com/docs/components/base/dialog), [Base UI tabs](https://base-ui.com/react/components/tabs) and Motion. The active tab indicator adapts [Elia Kuratli’s Arc UI Animated Tabs](https://docs.21st.dev/%40kuratlielia/components/tabs). [shadcn licence](../public/assets/shadcn-license.txt) and [Arc licence](../public/assets/arc-license.txt).
-- The earlier [React Bits TargetCursor](https://reactbits.dev/r/TargetCursor-JS-CSS.json) selection treatment informed the leak marker. The app uses CSS and native radios without a global pointer effect.
-- [The browser check](../scripts/browser.cjs) uploads locally drawn test images. Customer-facing profiles use each worker’s uploaded photo or initials. The test names, telephone placeholder and star ratings are isolated fixtures.
+## Change the kitchen
 
-The hiring guide uses the original carpentry photograph. This and the remaining earlier photographic assets come from Pexels. Sources include [kitchen tap](https://www.pexels.com/video/man-fixing-the-faucet-on-the-kitchen-sink-7584858/), [plumbing](https://www.pexels.com/video/close-up-of-plumber-repairing-faucet-9890448/), [electrical](https://www.pexels.com/photo/an-electrician-using-screwdriver-to-repair-the-ac-power-plugs-and-sockets-5691589/) and [carpentry](https://www.pexels.com/photo/crop-man-installing-metal-hinge-5691498/). [Pexels licence](https://www.pexels.com/license/). These images do not represent registered workers.
+Paint, hour, light and what’s broken are settings in [kitchen.py](../scene/kitchen.py). It was rendered with Python 3.13 and Blender 5.3.1:
 
-## Kitchen illustration
+```bash
+pip install bpy==5.3.1 numpy pillow
+```
 
-Created with the built-in image generation tool. The [640-pixel](../public/assets/workroom-640.webp) and [1280-pixel](../public/assets/workroom-1280.webp) WebP files retain the transparent background. This is a still illustration. The three keyboard-accessible links are positioned separately in HTML.
+Render one picture:
 
-### Generation prompt
+```bash
+python scene/kitchen.py out.png --paint rani --hour 16 --state fixed
+```
 
-Create ONE beautifully art-directed, premium photorealistic miniature 3D diorama for the hero of a neighbourhood home repair service. Wide 5:4 composition. Transparent background, a clean standalone die-cut object with all edges visible. A small open corner of a lived-in modern Indian apartment, an architectural dollhouse model, viewed from slightly above in a 3/4 isometric view. Close and tactile with rounded bevels, painted plaster and rich oak textures, sunlight and soft shadows, charming but sophisticated, like a beautifully crafted stop-motion set. The whole little room should be a single cohesive silhouette with two cutaway walls on a thin wood base. Main focus at center: a friendly miniature adult South Asian repairman in a dark forest green short-sleeved shirt, matching cap, blue jeans and tan work boots kneeling to fix a pipe under the open cabinet of a kitchen sink. Show him from the side or three quarters back, naturally using a small silver spanner with one hand on the pipe. A small open bright tangerine toolbox with recognisable tools beside him. The kitchen has muted jade-green lower cabinetry, a shiny curved chrome tap and a white countertop, a few warm oak wood upper cabinets, a white tiled backsplash, sunlit white framed window showing soft foliage, a wooden floating shelf with just two jars and a trailing green potted plant. An amber dome pendant lamp overhead and one small wooden stool. Refined high-end product render, precise materials and immaculate modelmaking, balanced, warm sunshine through the window, high legibility at small size, realistic proportions and coherent plumbing. Use natural mint, petrol green, white, oak and a few bright orange details for this entire model. No text, no floor behind or outside the miniature, no background, no extra floating objects, no labels, no logos or UI. Center the entire model and fill the image leaving 5 percent transparent margin around all sides.
+Render every picture, then turn them into the web files. Finished renders are skipped, so you can stop and start again:
+
+```bash
+python scene/render_all.py renders
+```
+
+```bash
+python scene/pack.py renders public/img
+```
+
+The last command also prints where each moving part sits. Paste that into [kitchen-map.js](../public/kitchen-map.js) if you moved the camera or an object.
+
+## Unused files
+
+`public/assets` holds the stock photos and Lucide licences from earlier versions. No page loads them, so the folder can be deleted.

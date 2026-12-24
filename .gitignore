@@ -4,6 +4,7 @@ docs/baseline/
 .env
 .env.*
 node_modules/
+.wrangler/
 coverage/
 *.log
 .DS_Store

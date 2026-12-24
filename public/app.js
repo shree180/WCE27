@@ -3,11 +3,14 @@ import {auth,profile,editProfile} from './account.js';
 import {renderBooking,clearBookingDrafts} from './booking.js';
 import {icon} from './icons.js';
 import {catalogue, trades, resolveRequest,escape as esc} from './catalogue.js';
-import {header, footer, home, bindSearch, historyView, guide, catalogueView, workerView} from './views.js';
+import {header, footer, home, resume, bindSearch, historyView, guide, workerView, message} from './views.js';
+import {leaveHome} from './home.js';
 import {requestView,bindRequest,clearRequestDrafts} from './request.js';
 
 const $=s=>document.querySelector(s);
 const main=$('#main'), modal=$('#overlay');
+// The header floats over the wall, so each page needs to know how tall it is, also when large text wraps it.
+new ResizeObserver(([entry])=>document.documentElement.style.setProperty('--head',Math.ceil(entry.target.offsetHeight)+'px')).observe($('#header'));
 let state, busy=false, filter=history.state?.filter||'all', lastWrite, toastTimeout, refreshSeq=0;
 const pendingKey='lw:pending';
 try{lastWrite=JSON.parse(sessionStorage.getItem(pendingKey))}catch{}
@@ -20,7 +23,7 @@ function clearDrafts(){
 }
 $('.skip').onclick=e=>{e.preventDefault();main.focus()};
 document.addEventListener('error',e=>{
-  if(e.target instanceof HTMLImageElement && !e.target.closest('.tap-picker')){
+  if(e.target instanceof HTMLImageElement){
     e.target.classList.add('image-unavailable');
   }
 },true);
@@ -141,8 +144,9 @@ function draw(focus=true){
   const booking=state.bookings.find(b=>b.id===key);
   $('#header').innerHTML=header(state,page);
   $('#footer').innerHTML=footer(state);
+  leaveHome();
   if(!state.actor&&['booking','bookings'].includes(page)){
-    main.innerHTML=`<section class="empty signed-out"><h1>Sign in to see your bookings</h1><button class="btn" data-act="login">Sign in</button></section>`;
+    main.innerHTML=message({title:'Sign in to see your bookings',art:'cupboard',action:'<button class="btn" data-act="login">Sign in</button>'});
   }else if(page==='booking'&&booking&&choice===undefined){
     if(!booking.paused&&['CHOOSING','BIDDING'].includes(booking.stage))marketView(main,booking,state,ui);
     else main.replaceChildren(renderBooking(booking,state,ui));
@@ -159,13 +163,10 @@ function draw(focus=true){
     main.innerHTML=worker?workerView(state):home(state);
     if(!worker)bindSearch(main,(trade,other)=>go('request/'+trade+'/custom',false,{actor:actorId,other}));
   }else{
-    main.innerHTML=`<section class="empty signed-out"><h1>Page unavailable</h1><p>${page==='booking'?'This job may have closed or been assigned.':'Choose another page to continue.'}</p><a class="btn" href="#home">Back to home</a></section>`;
+    main.innerHTML=message({title:'Page unavailable',text:page==='booking'?'This job may have closed or been assigned.':'Choose another page to continue.',action:'<a class="btn" href="#home">Back to home</a>'});
   }
-  // Browser chrome follows the top surface, including on history navigation.
-  const surface=main.querySelector('.home-intro')?'--hero':'--white';
-  $('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue(surface).trim();
   const title=main.querySelector('h1')||main;
-  document.title=(page==='home'?(worker?'Jobs':'Neighbourhood home repairs'):title.textContent.trim())+' · LocalWorks';
+  document.title=(page==='home'?(worker?'Jobs':'Home repairs in Shivaji Nagar'):title.textContent.trim())+' · LocalWorks';
   if(focus){
     title.tabIndex=-1;
     title.focus({preventScroll:true});
@@ -173,7 +174,7 @@ function draw(focus=true){
   }
 }
 function interacting(){
-  return document.querySelector('dialog[open],lw-trade-picker')||document.activeElement?.matches('input,textarea,select');
+  return document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select');
 }
 async function refresh(forced=false){
   const ticket=++refreshSeq;
@@ -191,6 +192,12 @@ async function refresh(forced=false){
   if(!forced&&!identity&&current&&current.revision===fresh?.revision&&document.querySelector('.bk-messages textarea')?.value)return;
   if(!forced&&!identity&&fresh?.stage==='BIDDING'&&document.querySelector('#bid-form[data-dirty]'))return;
   state=data;
+  // The kitchen keeps running when a booking moves on in the background. Only the line about it changes.
+  if(!first&&!identity&&page==='home'&&state.actor?.role!=='worker'&&main.querySelector('.hero')){
+    main.querySelector('.resume')?.remove();
+    main.querySelector('.pitch').insertAdjacentHTML('afterbegin',resume(state));
+    return;
+  }
   if(first||identity||forced||page==='bookings'||page==='home'||(page==='booking'&&(changed||directory))){
     const openThread=!identity&&document.querySelector('.bk-messages[open]');
     draw(false);
@@ -206,7 +213,7 @@ function autoRefresh(){
 }
 function start(){
   refresh().catch(error=>{
-    main.innerHTML=`<section class="empty signed-out"><h1>Unable to open LocalWorks</h1><p>${esc(error.message)}</p><button class="btn" data-act="retry">Try again</button></section>`;
+    main.innerHTML=message({title:'Unable to open LocalWorks',text:esc(error.message),art:'signal',action:'<button class="btn" data-act="retry">Try again</button>'});
   });
 }
 window.addEventListener('hashchange',()=>{
@@ -220,7 +227,7 @@ document.addEventListener('visibilitychange',autoRefresh);
 setInterval(()=>{if(state?.actor)autoRefresh()},9000);
 
 function dialog(title,body){
-  modal.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button data-act="close" aria-label="Close" class="close bare">${icon('x',21)}</button></div><div class="dialog-body">${body}</div>`;
+  modal.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button data-act="close" aria-label="Close" class="close bare">${icon('x',24)}</button></div><div class="dialog-body">${body}</div>`;
   if(!modal.open) modal.showModal();
   modal.scrollTop=0;
   const heading=modal.querySelector('h2');
@@ -255,7 +262,6 @@ document.addEventListener('click',async event=>{
       case 'worker-login':return auth(ui,'worker');
       case 'worker-join':return auth(ui,'worker',true);
       case 'logout':await mutate('logout',{});filter='all';go('home',true);return notice('Signed out.');
-      case 'catalogue':return dialog('All repairs',catalogueView());
       case 'availability':{
         const w=state.workers.find(w=>w.id===state.actor.id);
         if(w.optedIn&&state.bookings.some(b=>b.offerId===w.id||b.stage==='BIDDING'&&b.bids?.length))return dialog('Stop receiving offers?',`<p>Your pending invitations and bids will be released. Accepted visits won’t change.</p><div class="dialog-buttons"><button class="btn secondary" data-act="close">Stay available</button><button class="btn" data-act="withdraw">Turn off offers</button></div>`);
@@ -264,7 +270,7 @@ document.addEventListener('click',async event=>{
       case 'withdraw': return await command({type:'availability',optedIn:false});
       case 'help':return dialog('Booking help',`<h3>What does a visit cost?</h3><p>The visit is free. Approve an itemised quote before work starts. Arrange payment directly with the worker.</p>
        <h3>Need to stop work?</h3><p>Report an issue from your booking. This pauses the job for both people. The person who paused it can resume it after resolving the issue.</p>
-       <h3>What can others see?</h3><p>Keep private details out of public requests and reviews. Worker phone numbers appear only when shared.</p><a class="text-link" href="#guide">How it works ${icon('arrow-right',17)}</a>`);
+       <h3>What can others see?</h3><p>Keep private details out of public requests and reviews. Worker phone numbers appear only when shared.</p><a class="text-link" href="#guide">How it works</a>`);
     }
   }catch(error){if(modal.open)modal.close();notice(error.message)}
 });

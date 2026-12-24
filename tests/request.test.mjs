@@ -43,11 +43,11 @@ test('a failed search and a custom Book again task remain editable plain text',(
   const task='roof tile <script>"';
   for(const html of [
     requestView('Carpentry',undefined,{other:task}),
-    requestView('Carpentry',{task,note:'do not copy',price:800},{again:true})
+    requestView('Carpentry',{task,note:'do not copy',price:8437},{again:true})
   ]){
     assert.match(html,/<option value="other" selected>/);
     assert.match(html,/value="roof tile &lt;script&gt;&quot;"/);
-    assert.doesNotMatch(html,/<script>|do not copy|800/);
+    assert.doesNotMatch(html,/<script>|do not copy|8437|8,437/);
   }
 });
 

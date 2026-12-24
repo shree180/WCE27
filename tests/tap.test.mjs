@@ -42,9 +42,9 @@ test('500 UTF-16 units including the separator fit, excess never overwrites or t
   }
 })
 
-test('the tap picker keeps text selection available if the still image cannot load', () => {
+test('the tap picker keeps text selection available and draws the tap without loading an image', () => {
   const source=readFileSync(new URL('../public/tap.js',import.meta.url),'utf8')
   assert.match(source,/type="radio" name="leak"/)
-  assert.match(source,/photo\.parentElement\.hidden = true/)
-  assert.doesNotMatch(source,/tap-model|WebGL|three\.module/)
+  assert.match(source,/data-part="spout"[\s\S]*data-part="handle"[\s\S]*data-part="base"/)
+  assert.doesNotMatch(source,/tap-model|WebGL|three\.module|<img/)
 })

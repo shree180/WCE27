@@ -1,20 +1,16 @@
 <!doctype html>
-<html lang="en-IN" data-type="software">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="page-type" content="software">
-  <meta name="site-kind" content="software">
-  <meta name="theme-color" content="#f3f7fe">
+  <meta name="theme-color" content="#006b6a">
   <meta name="robots" content="noindex,nofollow">
   <meta name="description" content="Request a plumbing, electrical or carpentry visit in Shivaji Nagar. Review an itemised quote and confirm the work with LocalWorks.">
-  <title>LocalWorks · Neighbourhood home repairs</title>
+  <title>Home repairs in Shivaji Nagar · LocalWorks</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/familjen-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/workshop.css">
-  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/icons.css">
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/booking.css">
   <link rel="stylesheet" href="/request.css">
@@ -24,14 +20,14 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
+  <!-- The jaali: one tile of the pierced screen that throws light on the kitchen wall. -->
+  <svg width="0" height="0" class="defs" aria-hidden="true"><symbol id="m" viewBox="0 0 48 48"><path id="q" d="M24 16.300l2.530 2.530L37.400 7.960a20.900 20.900 0 0 0-26.800 0l10.870 10.870Z"/><use href="#q" transform="rotate(90 24 24)"/><use href="#q" transform="rotate(180 24 24)"/><use href="#q" transform="rotate(270 24 24)"/></symbol></svg>
   <a class="skip" href="#main">Skip to content</a>
-  <header id="header">
-    <div class="wrap mast"><div class="identity"><span class="brand">LocalWorks</span></div></div>
-  </header>
-  <div class="wrap" id="toast" role="status" aria-live="polite" hidden></div>
-  <main id="main" class="wrap" tabindex="-1">
-    <noscript>Enable JavaScript to use the LocalWorks booking service.</noscript>
-    <div class="starting" role="status">Opening LocalWorks…</div>
+  <header id="header"><div class="mast"><span class="brand"><svg class="jaali" viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><use href="#m"/></svg>LocalWorks</span></div></header>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <main id="main" tabindex="-1">
+    <noscript><p class="starting">Turn on JavaScript to book a repair with LocalWorks.</p></noscript>
+    <div class="starting" role="status"><span>Opening LocalWorks</span></div>
   </main>
   <footer id="footer"></footer>
   <dialog id="overlay" aria-labelledby="dialog-title"></dialog>
