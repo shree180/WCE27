@@ -43,8 +43,8 @@ The quote, the people and the job cards further down are examples. They are labe
 
 1. In a separate browser profile or private window, select **For workers** or **Sign in → Worker**. Create a worker account with a unique email and choose a trade. Opt in, then add a photo, years of experience and a description. Phone sharing is optional. A worker can change availability from Jobs.
 2. In your regular browser, search **kitchen faucet** and select **Leaking tap**. Choose a future time, add job details if needed and select **Find workers**. Sign in or create a customer account. The two accounts use different emails. Tabs in one browser profile share a login.
-3. Compare matching profiles. **Hire** opens a confirmation for a single invitation. The worker can accept or decline. **Invite bids** lets available workers in the same trade make private estimates. Selecting a bid closes bidding and creates a quote for separate approval. If nobody is available, change the time or leave bidding open. No worker profiles or reviews are preloaded.
-4. The visit fee is ₹0. A worker can quote ₹500 labour and ₹150 parts. After the customer approves, change the parts to ₹200 and give the reason “New washer kit”. The new ₹700 total requires a new decision. Declining leaves work on hold until another quote is approved.
+3. Compare matching profiles. **Hire** opens a confirmation for a single invitation. The worker can accept or decline. **Invite bids** lets available workers in the same trade see your photos and send a price, an arrival time and how long it will take. Selecting a bid closes bidding and creates a quote for separate approval. If nobody is available, change the time or leave bidding open. No worker profiles or reviews are preloaded.
+4. The visit fee is ₹0. A worker can quote ₹500 labour and ₹150 parts. After the customer approves, change the parts to ₹200 and give the reason “New washer kit”. The new ₹700 total requires a new decision. Declining leaves work on hold until another quote is approved. Workers swipe through new jobs on their home page: right to accept or bid, left to pass.
 5. The assigned pair can use **Visit messages** to coordinate. The worker marks the job done, then the customer confirms it. Open **Print / save PDF** on the shared receipt. Only the customer can publish one rating per completed job. Arrange payments separately.
 
 The app checks for changes every nine seconds when the tab is visible and no form or dialog is active. Refresh after a handoff for an immediate update.
@@ -63,6 +63,10 @@ Run `node scripts/browser.cjs` for the full walkthrough. It starts an isolated i
 Run `node scripts/home-browser.cjs` for search, all repair links, the example quote, touch targets, reduced motion and responsive layout.
 
 Run `node scripts/worst-case-browser.cjs` to fill every screen with long, one-letter and non-Latin names, maximum prices, full-length notes and a 29-booking history. It checks for overflow, small targets and raw values at four widths. Set `LOCALWORKS_SCREENSHOT_PATH` to keep the captures.
+
+Run `node scripts/work-browser.cjs` for a whole working day with the clock set to 9:20 am: photos, swiping, bids, a window freed by finishing early, work sent back, leaving a job, closing time and the terms.
+
+Run `node scripts/preview.mjs <empty folder>` to build a copy that needs no server. It uses the real pages and booking rules with sample people, and has controls to switch person and move the clock.
 
 Run `node scripts/cloudflare.mjs --browser` to repeat the walkthrough on Cloudflare’s runtime on your computer. It also checks sign-in, photos, refused changes, and that data survives a restart. It downloads Wrangler, uses a temporary database and deploys nothing.
 

@@ -1,4 +1,4 @@
-import {trades,escape as esc} from './catalogue.js';
+import {trades,windowLabel,escape as esc} from './catalogue.js';
 import {icon} from './icons.js';
 
 const warning='<p class="error" role="alert" hidden></p>';
@@ -32,6 +32,7 @@ export function auth(ui,role='customer',create=false,after){
       <label for="years">Years of experience (optional)</label>
       <input id="years" name="experience" type="number" min="0" max="60" inputmode="numeric">
       <label class="checkline"><input type="checkbox" name="optedIn">Show my profile and receive work in Shivaji Nagar</label>`:''}
+    ${create?`<label class="checkline"><input type="checkbox" name="terms" required><span>I’ve read and accept the <a class="text-link" href="#terms" target="_blank">terms</a></span></label>`:''}
     ${warning}<button class="btn full" type="submit">${create?'Create '+role+' account':after?'Sign in and find workers':'Sign in'}</button>
     </form>
     <button class="text-link auth-switch">${create?'Sign in instead':'Create '+role+' account'}</button>`);
@@ -49,6 +50,7 @@ export function auth(ui,role='customer',create=false,after){
   form.onsubmit=async e=>{
     e.preventDefault();
     const data={role,...Object.fromEntries(new FormData(form))};
+    if(create)data.terms=form.elements.terms.checked;
     if(worker&&create)data.optedIn=form.elements.optedIn.checked;
     const controls=modal.querySelectorAll('button');
     controls.forEach(el=>el.disabled=true);
@@ -67,6 +69,7 @@ export function profile(ui){
   ui.dialog(actor.name,`<p>${worker?'Worker':'Customer'} in Shivaji Nagar</p>
    ${worker?row('edit-profile','Edit worker profile'):''}
    <a href="#bookings" class="option">${worker?'My work':'My bookings'}${icon('next',20)}</a>
+   <a href="#terms" class="option">Terms${icon('next',20)}</a>
    ${row('help','Booking help')}${row('logout','Sign out')}`);
 }
 async function crop(file){
@@ -95,6 +98,7 @@ export function editProfile(ui){
     </div></div>
     <label for="years">Years of experience</label>
     <input name="experience" id="years" type="number" min="0" max="60" inputmode="numeric" value="${w.experience??''}">
+    <fieldset class="hours"><legend>Times you can work</legend>${Object.entries(windowLabel).map(([slot,label])=>`<label class="checkline"><input type="checkbox" name="hours" value="${slot}"${w.windows?.includes(slot)?' checked':''}>${label}</label>`).join('')}<small>You’re only offered work at these times. Jobs you’ve accepted don’t change.</small></fieldset>
     <label for="bio">About your work</label>
     <textarea name="bio" id="bio" rows="3" maxlength="500" placeholder="Specialities, tools and recent repairs">${esc(w.bio)}</textarea>
     <small>Customers see your photo, experience and description.</small>
@@ -132,6 +136,8 @@ export function editProfile(ui){
     if(save.disabled)return;
     const data=Object.fromEntries(new FormData(form));
     data.sharePhone=form.elements.sharePhone.checked;
+    data.windows=new FormData(form).getAll('hours').join(',');delete data.hours;
+    if(!data.windows)return ui.failure(form,Error('Choose at least one time you can work.'));
     save.disabled=true;
     try{
       await ui.mutate('command',{type:'profile',...data});

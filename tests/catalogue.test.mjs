@@ -21,7 +21,9 @@ test('use India time across month and year boundaries',()=>{
   assert.equal(dates[1].value,'2027-01-02');
   assert.equal(dates[0].windows.length,3);
   assert.ok(dateLabel(dates[0].value).includes('Jan'));
-  assert.deepEqual(calendar(Date.parse('2026-12-31T06:30Z'))[0].windows,['15:00']);
+  assert.deepEqual(calendar(Date.parse('2026-12-31T06:30Z'))[0].windows,['12:00','15:00']);
+  assert.deepEqual(calendar(Date.parse('2026-12-31T05:00:00Z'))[0].windows,['09:00','12:00','15:00'],'9–11 still takes work at 10:30');
+  assert.deepEqual(calendar(Date.parse('2026-12-31T05:00:01Z'))[0].windows,['12:00','15:00']);
   assert.equal(calendar(Date.parse('2026-12-31T12:31Z'))[0].value,'2027-01-01');
 });
 test('hold takes precedence over stage for the booking list',()=>{

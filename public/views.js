@@ -1,7 +1,10 @@
 import {active,dateLabel,escape as esc,serviceURL,suggestions,stageName,trades,windowLabel} from './catalogue.js';
 import {initial} from './account.js';
 import {icon,repairIcon} from './icons.js';
+import {deckJobs,deckView} from './deck.js';
 import {homeSections,bindHome} from './home.js';
+import {scheduleView} from './schedule.js';
+import {termsBody} from './terms.js';
 import {picture} from './wall.js';
 
 const last = id => '#booking/'+encodeURIComponent(id);
@@ -25,7 +28,7 @@ export function header({actor},page) {
 }
 export function footer({actor}){
  return `<div class="foot"><span class="brand">${name}</span><p>Plumbers, electricians and carpenters in Shivaji Nagar</p>
-   <nav aria-label="Footer"><a href="#guide">How it works</a>${!actor?'<button data-act="worker-login">For workers</button>':''}<button data-act="help">Help</button></nav></div>`;
+   <nav aria-label="Footer"><a href="#guide">How it works</a><a href="#terms">Terms</a>${!actor?'<button data-act="worker-login">For workers</button>':''}<button data-act="help">Help</button></nav></div>`;
 }
 const decision = (b,worker=false)=>!b.paused&&(worker?['REQUESTED','ACCEPTED','TERMS_DECLINED','APPROVED']:['QUOTED','WORK_REPORTED','UNMATCHED','CHOOSING',...(b.bids?.length?['BIDDING']:[])]).includes(b.stage);
 const order = worker=>(a,b)=> Number(decision(b,worker))-Number(decision(a,worker))||b.updatedAt-a.updatedAt;
@@ -155,46 +158,42 @@ export function historyView(state,filter){
  </section>`;
 }
 export function workerView(state){
- const w=state.workers.find(w=>w.id===state.actor.id);
+ const me=state.actor.id, w=state.workers.find(w=>w.id===me);
  const list=state.bookings.filter(active).sort(order(true));
- const offers=list.filter(b=>b.offerId===w.id&&!b.paused);
- const open=list.filter(b=>b.stage==='BIDDING'&&!b.paused);
- const jobs=list.filter(b=>!offers.includes(b)&&!open.includes(b));
+ const offers=list.filter(b=>b.offerId===me&&!b.paused);
+ const bidding=list.filter(b=>b.stage==='BIDDING'&&!b.paused);
+ const sent=bidding.filter(b=>b.bids?.length), passed=bidding.filter(b=>b.passed&&!b.bids?.length);
+ const jobs=list.filter(b=>!offers.includes(b)&&!bidding.includes(b));
  const past=state.bookings.filter(b=>!active(b)).sort(order(true));
- const firstOffer=offers[0];
- const reason=firstOffer?.offers?.find(offer=>offer.workerId===w.id&&offer.status==='open')?.reason;
- const offerSummary=firstOffer?`<section class="job-ticket" aria-labelledby="next-offer">${picture(firstOffer.trade,{sizes:'(max-width:760px) 100vw, 560px',eager:true})}
-   <div><h2 id="next-offer">Next visit offer</h2><p class="job-task">${esc(firstOffer.task)}</p>
-     <p class="job-when"><span>${icon('pin',20)}${esc(firstOffer.area)}</span> <span>${icon('day',20)}${dateLabel(firstOffer.date)}</span> <span>${icon('clock',20)}${windowLabel[firstOffer.window]} IST</span></p>
-     ${reason?`<p class="job-reason">${esc(reason)}</p>`:''}
-   <a class="btn ink" href="${last(firstOffer.id)}">Review offer</a></div>
- </section>`:'';
  return `${band(`<div class="worker-top"><div><h1>${esc(w.name)}’s jobs</h1><p class="lead">${w.trade} in Shivaji Nagar</p>
-   <button class="text-link" data-act="edit-profile">Edit profile</button></div>
+   <button class="text-link" data-act="edit-profile">Edit profile and hours</button></div>
    <div class="availability"><div><strong>${w.optedIn?'Available for new offers':'New offers are off'}</strong>
    <p>${!w.optedIn?'Turn on availability to receive invitations and bid on repairs.':offers.length?'Turning off offers releases pending visits. Accepted visits stay with you.':'You can receive invitations and bid on local repairs.'}</p></div>
-   <button role="switch" aria-label="Available for new offers" aria-checked="${w.optedIn}" data-act="availability" class="toggle"><span></span></button></div></div>`,firstOffer?'':w.trade)}
- <section class="page over worker-page">
- ${offerSummary}
- ${offers.length>1?'<h2>Other offers</h2>'+bookingRows(offers.slice(1),true):''}
+   <button role="switch" aria-label="Available for new offers" aria-checked="${w.optedIn}" data-act="availability" class="toggle"><span></span></button></div></div>
+   ${scheduleView(state)}`)}
+ <section class="page worker-page">
+ ${deckView(deckJobs(state.bookings,me),me,w.optedIn)}
  ${jobs.length?`<h2>Current work</h2>`+bookingRows(jobs,true):''}
- ${w.optedIn||open.length?`<h2>Open for bids</h2>${open.length?bookingRows(open,true):'<p class="empty-row">No open requests for your trade right now.</p>'}`:''}
+ ${sent.length?`<h2>Bids you’ve sent</h2>`+bookingRows(sent,true):''}
+ ${passed.length?`<details class="passed"><summary>${passed.length===1?'1 job':passed.length+' jobs'} you passed on ${icon('down',20)}</summary><ul>${passed.map(b=>`<li>${repairIcon(b.task,b.trade,40)}<span><strong>${esc(b.task)}</strong><small>${dateLabel(b.date)}, ${windowLabel[b.window]}</small></span><button type="button" class="btn secondary sm" data-bring-back="${esc(b.id)}" aria-label="Bring back ${esc(b.task)}">Bring back</button></li>`).join('')}</ul></details>`:''}
   <div class="section-head"><h2>History</h2><a class="text-link" href="#bookings">All work</a></div>
  ${past.length?bookingRows(past.slice(0,3),true):'<p class="empty-row">Your completed visits will appear here.</p>'}
  </section>`;
 }
+export const termsView=()=>`${band('<h1>Terms</h1><p class="lead">What each person can expect, and what happens when plans change. The app enforces these rules.</p>','Electrical')}
+  <section class="page terms">${termsBody()}</section>`;
 
 export function guide(state){
   const shot=(file,alt,at='50% 50%')=>`<div class="shot"><img src="/img/${file}.webp" alt="${alt}" loading="lazy" style="object-position:${at}"></div>`;
   return `${band(`<h1>How it works</h1><p class="lead">A visit request, an agreed price and a shared record of the repair.</p>`,'Carpentry')}
   <section class="page guide">
     ${[
-      ['Request a visit','Choose the trade, repair and a two-hour window in Shivaji Nagar. The visit costs ₹0. You haven’t agreed to any repair yet.',shot('hour-0','Morning light on the kitchen wall','80% 60%')],
-      ['Choose a worker','Compare local profiles and invite one worker, or open the request to bids. Available workers in that trade can send an estimate. You choose whose quote to review.',shot('carpentry-800','A red toolbox under a slipping shelf','40% 90%')],
+      ['Request a visit','Choose the repair and a two-hour window in Shivaji Nagar, and add up to three photos of the problem. The visit costs ₹0. You haven’t agreed to any repair yet.',shot('hour-0','Morning light on the kitchen wall','80% 60%')],
+      ['Choose a worker','Compare local profiles and invite one worker, or open the request to bids. Available workers in that trade see your photos and send a price, an arrival time and how long it should take. You choose whose quote to review.',shot('carpentry-800','A red toolbox under a slipping shelf','40% 90%')],
       ['Agree on the cost','The worker sends a quote for labour and parts. Only the customer can approve it. If the terms change, the worker must wait for approval again, even when the total stays the same.',shot('tap-800','A brass kitchen tap')],
-      ['Check the repair','The worker marks the job done. The customer checks it and confirms completion. Both see the same work record. Arrange payment directly with the worker.',shot('night-1400','The kitchen at night with the lamp on','78% 40%')]
+      ['Check the repair','The worker marks the job done. The customer confirms it, or sends it back if it isn’t fixed. Both see the same work record. Arrange payment directly with the worker.',shot('night-1400','The kitchen at night with the lamp on','78% 40%')]
     ].map(([title,detail,art])=>`<article><div><h2>${title}</h2><p>${detail}</p></div>${art}</article>`).join('')}
-    <p class="safety">An issue pauses the job for both people. Use Visit messages to coordinate with your booked worker. The person who paused the job can resume it once it’s resolved.</p>
+    <p class="safety">An issue pauses the job for both people. Use Visit messages to coordinate with your booked worker. The person who paused the job can resume it once it’s resolved. The <a class="text-link" href="#terms">terms</a> cover cancelling, no-shows and leaving a job.</p>
     <a href="#home" class="btn">${state.actor?.role==='worker'?'View jobs':'Find a repair'}</a>
     </section>`;
 }

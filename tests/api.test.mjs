@@ -61,7 +61,7 @@ function repair() {
   return { type: 'request', trade: 'Plumbing', task: 'Repair kitchen tap', date, window: '09:00' };
 }
 
-const account = { name: 'Devi', role: 'customer', email: 'devi@example.test', password: 'a-test-only-password' };
+const account = { name: 'Devi', role: 'customer', email: 'devi@example.test', password: 'a-test-only-password', terms: true };
 
 test('the web root serves only public assets and uses a restrictive content policy', async t => {
   const { origin } = await serve(t);
@@ -421,3 +421,60 @@ test('unchanged static files are revalidated without sending them again', async 
     assert.equal((await get({ 'If-None-Match': '"stale"' })).status, 200)
   }
 })
+
+test('job photos and terms are enforced by the server, not only the page', async t => {
+  const server = await serve(t, { demoEnabled: false });
+  const [customer, worker, stranger] = await Promise.all([browser(server), browser(server), browser(server)]);
+  await customer.send('register', { ...account, terms: undefined }, 400);
+  await customer.send('register', { ...account, terms: 'yes' }, 400);
+  await customer.send('register', account);
+  assert.equal(customer.state.actor.terms, true);
+  await worker.send('register', { ...account, role: 'worker', trade: 'Plumbing', optedIn: true, name: 'Anil', email: 'anil@example.test' });
+  await stranger.send('register', { ...account, role: 'worker', trade: 'Electrical', optedIn: true, name: 'Tara', email: 'tara@example.test' });
+  await customer.command({ ...repair(), mode: 'choose' });
+  const { id } = customer.state.bookings[0];
+  const jpeg = (width, height, extra = 0) => {
+    const part = (marker, ...bytes) => [0xff, marker, bytes.length + 2 >> 8, bytes.length + 2 & 255, ...bytes];
+    return 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, ...part(0xe1, ...Buffer.from('GPS 18.53, 73.84')), ...part(0xdb, 0, ...Array(64).fill(1)),
+      ...part(0xc4, 0, ...Array(17).fill(0)), ...part(0xc0, 8, height >> 8, height & 255, width >> 8, width & 255, 1, 1, 0x11, 0),
+      ...part(0xda, 1, 1, 0, 0, 63, 0), 1, 2, 3, ...Array(extra).fill(7), 0xff, 0xd9]).toString('base64');
+  };
+  await customer.send('attach', { id, photo: jpeg(1280, 960) });
+  await customer.send('attach', { id, photo: jpeg(1280, 960) });
+  const [photo] = customer.state.bookings[0].photos;
+  assert.equal(customer.state.bookings[0].photos.length, 1);
+  await customer.send('attach', { id, photo: jpeg(1281, 960) }, 400);
+  await customer.send('attach', { id, photo: jpeg(1280, 960, 300 * 1024) }, 400);
+  await customer.send('attach', { id, photo: jpeg(1280, 960, 320 * 1024) }, 413);
+  await customer.send('attach', { id, photo: 'data:image/png;base64,abcd' }, 400);
+  await customer.send('attach', { id }, 400);
+  await worker.send('attach', { id, photo: jpeg(10, 10) }, 404);
+  const open = client => fetch(server.origin + '/api/jobs/' + id + '/' + photo, { headers: { Cookie: client.cookie } });
+  assert.equal((await open(worker)).status, 404, 'not before the job is shared with them');
+  await customer.command({ type: 'openBids', id, revision: 1 });
+  const image = await open(worker);
+  assert.equal(image.headers.get('content-type'), 'image/jpeg');
+  assert.ok(!Buffer.from(await image.arrayBuffer()).includes('GPS'), 'location is removed');
+  assert.equal((await open(stranger)).status, 404, 'another trade cannot see it');
+  assert.equal((await open({ cookie: '' })).status, 401);
+  await customer.command({ type: 'cancel', id, revision: 2 });
+  assert.equal((await open(customer)).status, 404, 'cancelling deletes the photos');
+});
+
+test('someone who has not accepted the current terms can look but not book', async t => {
+  const db = temporaryDatabase();
+  t.after(db.remove);
+  const server = await serve(t, { demoEnabled: false, databasePath: db.databasePath });
+  const customer = await browser(server);
+  await customer.send('register', account);
+  const raw = new DatabaseSync(db.databasePath);
+  raw.exec('UPDATE agreements SET version = 0');
+  raw.close();
+  await customer.read();
+  assert.equal(customer.state.actor.terms, false);
+  await customer.command(repair(), undefined, 403);
+  await customer.send('terms', { accept: 'yes' }, 400);
+  await customer.send('terms', { accept: true });
+  await customer.command({ ...repair(), mode: 'choose' });
+  assert.equal(customer.state.bookings.length, 1);
+});

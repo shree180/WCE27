@@ -1,5 +1,6 @@
 import {calendar, catalogue, escape as esc, trades, windowLabel} from './catalogue.js';
 import {icon} from './icons.js';
+import {bindPicker, pickerView} from './photos.js';
 import {picture} from './wall.js';
 
 const draftPrefix='lw:request:';
@@ -66,7 +67,8 @@ const repairName=({task,other})=>task==='other'?other.trim():task;
 function when(day,time){
   if(!day)return '<b>Choose a day and time</b>';
   const label=day.windows.includes(time)?windowLabel[time]+' IST':'Choose a time';
-  return `<b>${day.title}, ${day.label}</b> <span>${label}</span>`;
+  const started=day.windows.includes(time)&&Date.now()>Date.parse(day.value+'T'+time+':00+05:30');
+  return `<b>${day.title}, ${day.label}</b> <span>${label}</span>${started?'<small>Already started. A worker can still come before it ends.</small>':''}`;
 }
 
 function schedule(days,date,time){
@@ -162,6 +164,7 @@ export function requestView(trade,item,options={}){
         <div class="rq-times" id="times">${times(day,time)}</div>
         ${feedback('window',timeError)}
       </fieldset>
+      ${pickerView()}
       <div class="rq-details">
         <div id="tap-help"${task==='Leaking tap'?'':' hidden'}>
           <button type="button" aria-haspopup="dialog">${icon('tap',34)}<span>Where is it leaking?</span><small>Optional</small></button>
@@ -198,7 +201,7 @@ ${esc(note)}</textarea>
       <p>You’ll approve the quote before work starts.</p>
       <p class="error" role="alert" hidden></p>
       <button class="btn" type="submit" aria-describedby="rq-next">Find workers</button>
-      <p id="rq-next">Choose a worker or invite bids next.</p>
+      <p id="rq-next">Choose a worker or invite bids next. The <a href="#terms" target="_blank">terms</a> apply.</p>
     </section>
     </div>
   </form>`;
@@ -212,6 +215,8 @@ export function bindRequest(main,trade,perform,options={}){
   const tap=find('#tap-help'), trigger=tap.querySelector('button');
   const notes=find('#rq-notes');
   const drafts=new Map();
+  const photos=[];
+  bindPicker(find('.rq-photos'),photos);
   let saving=false;
   const selected=name=>find(`input[name="${name}"]:checked`)?.value??'';
   const read=()=>({task:task.value,other:task.value==='other'?other.value:'',note:note.value,description:description.value,date:selected('date'),window:selected('window')});
@@ -283,7 +288,7 @@ export function bindRequest(main,trade,perform,options={}){
     writeDraft(form.dataset.draft,data);
   }
   form.addEventListener('change',event=>{
-    if(event.target!==other&&event.target!==note&&event.target!==description)update(event);
+    if(event.target.name&&event.target!==other&&event.target!==note&&event.target!==description)update(event);
   });
   form.addEventListener('input',event=>{
     if(event.target===other||event.target===note||event.target===description)update(event);
@@ -329,7 +334,7 @@ export function bindRequest(main,trade,perform,options={}){
     saving=true;
     find('.rq-fields').inert=find('.rq-intro').inert=true;
     try{
-      if(await perform(form,cmd))writeDraft(form.dataset.draft,null);
+      if(await perform(form,cmd,photos))writeDraft(form.dataset.draft,null);
     }finally{
       find('.rq-fields').inert=find('.rq-intro').inert=false;
       saving=false;

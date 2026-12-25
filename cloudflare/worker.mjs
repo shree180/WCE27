@@ -4,7 +4,7 @@
 import { Buffer } from 'node:buffer'
 import { DurableObject } from 'cloudflare:workers'
 import { openStore, tables } from '../server/store.mjs'
-import { actions, bodyLimit, explain, photoRoute, rateLimiter, readContext, readJson, reject, security, sessionCookie } from '../server/shared.mjs'
+import { actions, bodyLimit, explain, jobPhotoRoute, photoRoute, rateLimiter, readContext, readJson, reject, security, sessionCookie } from '../server/shared.mjs'
 
 const toSql = value => ArrayBuffer.isView(value)
   ? value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) : value
@@ -54,7 +54,7 @@ export class LocalWorks extends DurableObject {
     }
     const route = pathname.slice('/api/'.length)
     this.limit(request.headers.get('cf-connecting-ip'), route)
-    const photo = photoRoute.exec(route)
+    const photo = photoRoute.exec(route) ?? jobPhotoRoute.exec(route)
     if (!photo && route !== 'state' && !actions.has(route)) reject(404, 'No such endpoint.')
     const method = route === 'state' || photo ? 'GET' : 'POST'
     if (request.method !== method) reject(405, 'Use ' + method + ' for this endpoint.', { allow: method })
@@ -64,7 +64,7 @@ export class LocalWorks extends DurableObject {
     const cookieName = secure ? '__Host-localworks' : 'localworks-web'
     const context = readContext(name => request.headers.get(name), cookieName)
     if (photo) {
-      return new Response(this.store.photo(context.cookie, photo[1], photo[2]), { headers: { ...security, 'Content-Type': 'image/jpeg' } })
+      return new Response(this.store[route.startsWith('jobs/') ? 'jobPhoto' : 'photo'](context.cookie, photo[1], photo[2]), { headers: { ...security, 'Content-Type': 'image/jpeg' } })
     }
     const result = await this.store.handle(route, context, body)
     const headers = new Headers(security)

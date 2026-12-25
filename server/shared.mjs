@@ -1,7 +1,10 @@
 // Rules both servers follow: Node in index.mjs, and Cloudflare in ../cloudflare/worker.mjs.
-export const actions = new Set(['command', 'photo', 'register', 'login', 'logout'])
-export const bodyLimit = route => (route === 'photo' ? 176 : 16) * 1024
+export const actions = new Set(['command', 'photo', 'attach', 'terms', 'register', 'login', 'logout'])
+export const bodyLimit = route => ({ photo: 176, attach: 410 }[route] ?? 16) * 1024
 export const photoRoute = /^photos\/([a-f0-9-]{36})\/([a-f0-9-]{36})$/
+export const jobPhotoRoute = /^jobs\/(LW-\d{1,9})\/([a-f0-9]{32})$/
+// Raise this when public/terms.js changes in a way people must agree to again.
+export const TERMS = 1
 
 // ../public/_headers repeats these for the files Cloudflare serves by itself. A test keeps the two the same.
 export const security = {

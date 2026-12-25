@@ -1,5 +1,7 @@
 import { avatar } from './account.js'
-import { active, windowLabel } from './catalogue.js'
+import { active, slotOpen, tooLate, windowLabel } from './catalogue.js'
+import { planLine } from './market.js'
+import { photoStrip } from './photos.js'
 import { calm } from './spring.js'
 import { jobBand, picture } from './wall.js'
 
@@ -119,7 +121,7 @@ function priceTable(quote, previous, ui, { task, reasonLabel = 'Reason for chang
 function nextSlots(date, booking, now) {
   return Object.entries(windowLabel).filter(([time]) =>
     !(date === booking.date && time === booking.window) &&
-    Date.parse(`${date}T${time}:00+05:30`) > now
+    slotOpen(date, time, now)
   )
 }
 
@@ -141,7 +143,7 @@ function reschedule(booking) {
   </form>`
 }
 
-const dialogs = new Set(['withdrawInvite', 'issue', 'cancel', 'reject', 'discard'])
+const dialogs = new Set(['withdrawInvite', 'issue', 'cancel', 'reject', 'discard', 'release', 'reopen'])
 
 function button(action, label, style = '') {
   const popup = dialogs.has(action) ? ' aria-haspopup="dialog"' : ''
@@ -224,8 +226,11 @@ export function bookingContent(booking, state, ui) {
   const previous = quotes.slice(0, -1).findLast(item => item.approved) || quotes.at(-2)
   const approvedBefore = booking.lastApprovedVersion || quotes.some(item => item.approved)
   const canReport = !paused && active(booking) && (customer || assigned)
-  const canCancel = canReport && customer && !approvedBefore &&
-    ['REQUESTED', 'UNMATCHED', 'ACCEPTED', 'QUOTED', 'TERMS_DECLINED'].includes(stage)
+  const missed = Date.now() > booking.endAt
+  const canCancel = canReport && customer && (!approvedBefore || missed) &&
+    ['REQUESTED', 'UNMATCHED', 'ACCEPTED', 'QUOTED', 'TERMS_DECLINED', 'APPROVED'].includes(stage)
+  const canLeave = assigned && ['ACCEPTED', 'QUOTED', 'TERMS_DECLINED', 'APPROVED'].includes(stage)
+  const back = booking.returned ? `<p class="bk-returned"><strong>${customer ? 'You sent this back' : 'The customer sent this back'}</strong>${esc(booking.returned.reason)}</p>` : ''
   const isOffer = !paused && stage === 'REQUESTED' && !customer && booking.offerId === actor.id
   const fact = (sign, text) => `<span>${icon(sign, 20)}${text}</span>`
   const taskLabel = esc(task)
@@ -267,13 +272,14 @@ export function bookingContent(booking, state, ui) {
   }
 
   function offerDetail() {
-    const expired = booking.startAt <= Date.now()
+    const expired = tooLate(booking)
     const actions = (expired ? '' : button('accept', 'Accept visit')) + button('decline', 'Decline offer', 'secondary')
     const reason = booking.offers?.find(offer => offer.status === 'open' && offer.workerId === actor.id)?.reason
     return panel(taskLabel, `
       ${meta}
-      <p>${expired ? 'This visit window has started.' : esc(reason || 'You’ve been invited to visit and prepare a quote.')}</p>
+      <p>${expired ? 'This visit window is over or almost over.' : esc(reason || 'You’ve been invited to visit and prepare a quote.')}</p>
       ${booking.description?`<p class="bk-note">${esc(booking.description)}</p>`:''}
+      ${photoStrip(booking)}
       ${fee}
       <p class="bk-caption">${booking.mode === 'choose' ? 'If you decline, the customer can choose another worker.' : 'If you decline, the offer moves on without an extra penalty.'}</p>`,
     `<div class="bk-actions">${actions}</div>`, `${esc(booking.trade)} · ${booking.mode === 'choose' ? 'Direct invitation' : 'Visit offer'}`)
@@ -344,13 +350,13 @@ export function bookingContent(booking, state, ui) {
     if (stage === 'TERMS_DECLINED') return panel(previous ? 'Revision declined' : 'Quote declined', `
       <p>Work is on hold. ${approvedBefore ? 'The earlier approval no longer applies. ' : ''}${customer ? `${workerName} can send a new quote.` : 'Send a new quote to continue.'}</p>
       ${prices}`, actions(revise), version, true)
-    if (stage === 'APPROVED' && quote.approved && quote.version === booking.approvedVersion) return panel('Repair approved',
-      prices, `<p class="bk-notice">${customer ? `${workerName} can now start the repair.` : 'Mark work done after the repair. The customer confirms completion.'}</p>` +
+    if (stage === 'APPROVED' && quote.approved && quote.version === booking.approvedVersion) return panel(booking.returned ? 'Not finished yet' : 'Repair approved',
+      back + prices, `<p class="bk-notice">${customer ? `${workerName} can now start the repair.` : 'Mark work done after the repair. The customer confirms completion.'}</p>` +
       actions(customer ? '' : button('done', 'Mark work done') + revise), version, true)
     if (stage === 'WORK_REPORTED') return panel(customer ? 'Check the repair' : 'Waiting for confirmation',
       prices, `<p class="bk-notice">${customer ? `${workerName} marked the work done. Confirm when it matches the approved quote.` :
-        'You marked the work done. The customer still needs to confirm.'}</p>` +
-      actions(customer ? button('confirm', 'Confirm completion') : ''), `${taskLabel} · Approved quote ${quote.version}`, true)
+        booking.report?.at >= booking.startAt ? 'You marked the work done. You’re free to take another job in this window while the customer checks.' : 'You marked the work done. The customer still needs to confirm.'}</p>` +
+      actions(customer ? button('confirm', 'Confirm completion') + button('reopen', 'It isn’t fixed', 'secondary') : ''), `${taskLabel} · Approved quote ${quote.version}`, true)
     return panel('Check your bookings', '<p>Refresh the booking to see the latest details.</p>', actions(navigation()))
   }
 
@@ -367,8 +373,10 @@ export function bookingContent(booking, state, ui) {
           <div><dt>Booking</dt><dd>${esc(booking.trade)} · ${esc(id)}</dd></div>
           ${!customer && worker ? `<div><dt>${assignedId ? 'Worker' : 'Invited'}</dt><dd>${workerName}</dd></div>` : ''}
           ${booking.customerName && (assigned || customer) ? `<div><dt>Customer</dt><dd>${customerName}</dd></div>` : ''}
+          ${booking.plan ? `<div><dt>Arrival</dt><dd>${planLine(booking.plan)}</dd></div>` : ''}
           ${!isOffer && !quote ? '<div><dt>Visit fee</dt><dd>₹0</dd></div>' : ''}
         </dl>
+        ${!isOffer && booking.photos?.length ? `<section class="bk-customer-note"><h2>Photos of the problem</h2>${photoStrip(booking)}</section>` : ''}
         ${booking.description && !isOffer ? `<section class="bk-customer-note"><h2>Job description</h2><p class="bk-note">${esc(booking.description)}</p></section>` : ''}
         ${booking.note && (customer || assigned) ? `<section class="bk-customer-note"><h2>Customer note</h2>
           <p class="bk-note">${esc(booking.note)}</p></section>` : ''}
@@ -413,9 +421,10 @@ export function bookingContent(booking, state, ui) {
         <p id="bk-error" class="bk-error" role="alert" tabindex="-1" hidden></p>
       </section>
       ${record()}
-      ${canReport ? `<div class="bk-options">
-        ${button('issue', 'Pause booking', 'ghost')}
-        ${canCancel ? button('cancel', 'Cancel booking', 'ghost') : ''}
+      ${canReport || canLeave ? `<div class="bk-options">
+        ${canReport ? button('issue', 'Pause booking', 'ghost') : ''}
+        ${canLeave ? button('release', 'I can’t do this job', 'ghost') : ''}
+        ${canCancel ? button('cancel', approvedBefore ? 'Nobody came. Cancel' : 'Cancel booking', 'ghost') : ''}
       </div>` : ''}
     </div>
     <dialog class="bk-dialog" aria-labelledby="bk-dialog-title" aria-describedby="bk-dialog-info"></dialog>`
@@ -438,6 +447,7 @@ function confirmAction(type, booking, esc) {
       <select name="reason">
         <option>Prefer not to say</option>
         <option>Plans changed</option>
+        <option>The worker didn’t come</option>
         <option>Repair no longer needed</option>
         <option>Price doesn’t work for me</option>
         <option>Other</option>
@@ -451,6 +461,22 @@ function confirmAction(type, booking, esc) {
     fields = `<p class="bk-small">Only the service operator can read this note.</p>
       <label>What happened? (optional)
         <textarea name="reason" maxlength="500" rows="3"></textarea>
+      </label>`
+  } else if (type === 'release') {
+    title = 'Leave this job?'
+    info = 'The request goes back to the customer, who can choose someone else. They’ll see your reason. You won’t be offered this visit again at this time.'
+    back = 'Keep the job'
+    action = 'Leave job'
+    fields = `<label>Why can’t you do it?
+        <textarea name="reason" maxlength="300" rows="2" required></textarea>
+      </label>`
+  } else if (type === 'reopen') {
+    title = 'What isn’t fixed?'
+    info = 'The worker sees this and comes back to finish. The approved price doesn’t change.'
+    back = 'Go back'
+    action = 'Send it back'
+    fields = `<label>What’s still wrong?
+        <textarea name="reason" maxlength="500" rows="3" required></textarea>
       </label>`
   } else if (type === 'reject') {
     action = quote.version > 1 ? 'Decline revision' : 'Decline quote'

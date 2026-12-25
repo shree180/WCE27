@@ -1,8 +1,8 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { apply, makeWorker, project, seed } from './domain.mjs'
-import { profileImage } from './photo.mjs'
-import { reject } from './shared.mjs'
+import { jobImage, profileImage } from './photo.mjs'
+import { reject, TERMS } from './shared.mjs'
 
 const deriveKey = promisify(scrypt)
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -11,13 +11,15 @@ const SHARED = 'shared'
 const commandFields = {
   request: ['trade', 'area', 'task', 'note', 'description', 'date', 'window', 'mode'],
   availability: ['optedIn'],
-  profile: ['experience', 'bio', 'phone', 'sharePhone'],
+  profile: ['experience', 'bio', 'phone', 'sharePhone', 'windows'],
   hire: ['workerId'], openBids: [], closeBids: [],
-  bid: ['labour', 'parts', 'scope'], withdrawBid: [], acceptBid: ['workerId'],
+  bid: ['labour', 'parts', 'scope', 'arrive', 'minutes'], editBid: ['labour', 'parts', 'scope', 'arrive', 'minutes'],
+  withdrawBid: [], pass: [], unpass: [], acceptBid: ['workerId', 'total'],
   accept: [], decline: [], withdrawInvite: [], message: ['body'],
   reschedule: ['date', 'window'],
   quote: ['labour', 'parts', 'scope', 'reason'],
   approve: ['version'], reject: ['version'], done: ['version'], confirm: ['version'],
+  reopen: ['reason'], release: ['reason'],
   cancel: ['reason'], issue: ['reason'], resume: [], review: ['score', 'comment'],
 }
 
@@ -42,6 +44,13 @@ export const tables = `
   CREATE TABLE IF NOT EXISTS profile_photos (
     account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
     version TEXT NOT NULL, image BLOB NOT NULL CHECK(length(image) BETWEEN 1 AND 131072)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS job_photos (
+    booking TEXT NOT NULL, id TEXT NOT NULL, image BLOB NOT NULL CHECK(length(image) BETWEEN 1 AND 307200),
+    PRIMARY KEY(booking, id)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS agreements (
+    account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, version INTEGER NOT NULL, at INTEGER NOT NULL
   ) STRICT;
   CREATE TABLE IF NOT EXISTS workspaces (
     id TEXT PRIMARY KEY, snapshot TEXT NOT NULL CHECK(json_valid(snapshot))
@@ -107,8 +116,15 @@ export function openStore(db, demoEnabled = false) {
     return session
   }
 
+  const agreed = account => db.prepare('SELECT version FROM agreements WHERE account = ?').get(account)?.version >= TERMS
+
+  function agree(account) {
+    db.prepare('INSERT INTO agreements VALUES (?, ?, ?) ON CONFLICT(account) DO UPDATE SET version = excluded.version, at = excluded.at')
+      .run(account, TERMS, Date.now())
+  }
+
   function actorFor(session, state) {
-    if (session.account) return { id: session.account, name: session.name, role: session.role }
+    if (session.account) return { id: session.account, name: session.name, role: session.role, terms: agreed(session.account) }
     if (!session.demo_actor) return null
     if (session.demo_actor === 'customer') return { id: 'customer', name: 'Customer', role: 'customer' }
     const worker = state.workers.find(w => w.id === session.demo_actor)
@@ -157,6 +173,7 @@ export function openStore(db, demoEnabled = false) {
       reject(400, 'Choose customer or worker.')
     }
     if (register) {
+      if (body.terms !== true) reject(400, 'Read and accept the terms to create an account.')
       if (password.length < 10) reject(400, 'Use at least 10 characters for your password.')
       if (!name || name.length > 60 || /[\u0000-\u001F<>@]/.test(name)) reject(400, 'Enter a display name up to 60 characters.')
       if (role === 'worker') worker = makeWorker(id, name, body.trade, body.optedIn, body)
@@ -185,6 +202,7 @@ export function openStore(db, demoEnabled = false) {
     }
     db.prepare('INSERT INTO accounts (id, name, email, role, salt, password_hash) VALUES (?, ?, ?, ?, ?, ?)')
       .run(id, name, email, role, salt, digest)
+    agree(id)
     if (worker) {
       const state = read(SHARED)
       state.workers.push(worker)
@@ -198,6 +216,7 @@ export function openStore(db, demoEnabled = false) {
     const state = read(session.workspace)
     const actor = actorFor(session, state)
     const digest = commandDigest(body)
+    if (session.account && !actor.terms) reject(403, 'Accept the latest terms to continue.')
     const scope = [session.workspace, actor.id, key]
     const prior = db.prepare('SELECT digest FROM operations WHERE workspace = ? AND actor = ? AND operation_key = ?').get(...scope)
     if (prior) {
@@ -209,6 +228,7 @@ export function openStore(db, demoEnabled = false) {
       ? { ...body, mode: 'choose' } : body
     const next = apply(state, actor, input)
     save(session.workspace, next)
+    if (body.type === 'cancel') db.prepare('DELETE FROM job_photos WHERE booking = ?').run(body.id)
     db.prepare('INSERT INTO operations VALUES (?, ?, ?, ?)').run(...scope, digest)
     return view(session, next)
   }
@@ -248,6 +268,37 @@ export function openStore(db, demoEnabled = false) {
     return view(session, state)
   }
 
+  // A customer adds or removes a picture of the problem. The id comes from the picture itself, so a repeated upload adds nothing.
+  function attach(session, body) {
+    if (!session.account) reject(401, 'Sign in to add a photo.')
+    const { id, photo, remove } = body
+    if (Object.keys(body).length !== 2 || typeof id !== 'string' || (photo === undefined) === (remove === undefined)) {
+      reject(400, 'Choose one photo.')
+    }
+    const state = read(SHARED)
+    const actor = actorFor(session, state)
+    if (!actor.terms) reject(403, 'Accept the latest terms to continue.')
+    const image = photo !== undefined && jobImage(photo)
+    const key = image ? hash(image).slice(0, 32) : remove
+    const next = apply(state, actor, { type: image ? 'attach' : 'detach', id, photo: key })
+    if (image) db.prepare('INSERT OR IGNORE INTO job_photos VALUES (?, ?, ?)').run(id, key, image)
+    else db.prepare('DELETE FROM job_photos WHERE booking = ? AND id = ?').run(id, key)
+    save(SHARED, next)
+    return view(session, next)
+  }
+
+  // Whoever can see the job can see its photos, and nobody else.
+  function jobPhoto(cookie, booking, id) {
+    return transaction(() => {
+      const session = findSession(cookie)
+      if (!session?.account) reject(401, 'Sign in to see this photo.')
+      const row = view(session).body.bookings.some(b => b.id === booking && b.photos?.includes(id)) &&
+        db.prepare('SELECT image FROM job_photos WHERE booking = ? AND id = ?').get(booking, id)
+      if (!row) reject(404, 'Photo unavailable.')
+      return row.image
+    }, false)
+  }
+
   function photo(cookie, account, version) {
     return transaction(() => {
       const session = findSession(cookie)
@@ -278,6 +329,13 @@ export function openStore(db, demoEnabled = false) {
       const session = requireSession(context)
       if (route === 'command') return command(session, body, context.key)
       if (route === 'photo') return updatePhoto(session, body)
+      if (route === 'attach') return attach(session, body)
+      if (route === 'terms') {
+        if (!session.account) reject(401, 'Sign in to accept the terms.')
+        if (body.accept !== true) reject(400, 'Accept the terms to continue.')
+        agree(session.account)
+        return view(session)
+      }
       if (route === 'switch' || route === 'reset') return demoChange(session, route, body)
       if (route === 'register') register(account)
       db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(session.token_hash)
@@ -286,5 +344,5 @@ export function openStore(db, demoEnabled = false) {
     })
   }
 
-  return { handle, photo, close: db.close }
+  return { handle, photo, jobPhoto, close: db.close }
 }

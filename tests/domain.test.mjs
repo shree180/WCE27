@@ -48,7 +48,7 @@ test('Requests reject invalid service, free text, area, date, time and actor', (
   for (const change of [
     { trade: 'Unknown' }, { trade: null }, { task: '  ' }, { task: 'x'.repeat(101) },
     { note: [] }, { note: 'x'.repeat(501) }, { area: 'Other' }, { window: '14:00' },
-    { date: '2026-12-32' }, { date: '2026-12-17' }, { date: '2026-12-18' },
+    { date: '2026-12-32' }, { date: '2026-12-17' },
     { date: '2027-01-18' }, { date: '12-19-2026' }, { date: ['2026-12-19'] }
   ]) fails(state, customer, { ...request, ...change }, 400)
   fails(state, asha, request, 403)
@@ -58,13 +58,16 @@ test('Requests reject invalid service, free text, area, date, time and actor', (
   fails(state, customer, { ...request, type: 'expire' }, 400)
 })
 
-test('IST calendar dates roll over at local midnight and windows lock at the start', () => {
+test('IST calendar dates roll over at local midnight and a window takes work until its last half hour', () => {
   const state = domain.seed()
   const lastDate = { ...request, date: '2027-01-18' }
   fails(state, customer, lastDate, 400, Date.parse('2026-12-18T18:29:59Z'))
   const result = domain.apply(state, customer, lastDate, Date.parse('2026-12-18T18:30:00Z'))
   assert.equal(result.bookings[0].date, '2027-01-18')
   assert.equal(start({ date: '2026-12-18', window: '12:00' }).bookings[0].window, '12:00')
+  const today = { ...request, date: '2026-12-18' };
+  assert.equal(domain.apply(state, customer, today, Date.parse('2026-12-18T10:30:00+05:30')).bookings[0].stage, 'REQUESTED')
+  fails(state, customer, today, 400, Date.parse('2026-12-18T10:30:01+05:30'))
   fails(state, customer, { ...request, date: '2027-02-29' }, 400, Date.parse('2027-02-15T00:00Z'))
 })
 
@@ -102,9 +105,9 @@ test('New workers get their first turn before previous recipients. Ties use stab
 })
 
 test('Two simultaneous open offers block each other in the same window only', () => {
-  const state = start({}, start())
+  const state = start({ task: 'Blocked drain' }, start())
   assert.deepEqual(state.bookings.map(b => b.offerId), ['w01', 'w02'])
-  assert.equal(start({}, state).bookings.at(-1).stage, 'UNMATCHED')
+  assert.equal(start({ task: 'Pipe repair' }, state).bookings.at(-1).stage, 'UNMATCHED')
   assert.equal(start({ window: '12:00' }, state).bookings.at(-1).offerId, 'w01')
   assert.equal(start({ date: '2026-12-20' }, state).bookings.at(-1).offerId, 'w01')
 })
@@ -191,7 +194,7 @@ test('Only the current recipient can accept with the exact revision and a valid 
   fails(state, ravi, accept, 404)
   fails(state, other, action(state, 'reschedule'), 404)
   fails(state, asha, { ...accept, revision: undefined }, 409)
-  fails(state, asha, accept, 409, Date.parse('2026-12-19T09:00:00+05:30'))
+  fails(state, asha, accept, 409, Date.parse('2026-12-19T10:30:01+05:30'))
   fails(state, customer, action(state, 'reschedule'), 409)
   state.workers[0].windows = []
   fails(state, asha, accept, 409)
@@ -211,9 +214,9 @@ test('Opting out closes outstanding offers and keeps existing assignments and tu
   assert.equal(withdrawn.bookings[1].revision, 2)
   assert.equal(withdrawn.bookings[1].offers[0].status, 'withdrawn')
   assert.equal(toggle(withdrawn, asha, true).workers[0].lastOffer, 11)
-  assert.equal(start({}, toggle(withdrawn, ravi, false)).bookings.at(-1).stage, 'UNMATCHED')
+  assert.equal(start({ task: 'Pipe repair' }, toggle(withdrawn, ravi, false)).bookings.at(-1).stage, 'UNMATCHED')
   const rejoined = toggle(toggle(withdrawn, ravi, false), asha, true)
-  assert.equal(start({}, rejoined).bookings.at(-1).stage, 'UNMATCHED')
+  assert.equal(start({ task: 'Pipe repair' }, rejoined).bookings.at(-1).stage, 'UNMATCHED')
   fails(accepted, asha, { type: 'availability', optedIn: 'false' }, 400)
   fails(accepted, customer, { type: 'availability', optedIn: true }, 403)
 })
@@ -444,9 +447,9 @@ test('Demo notes and handoff explanations are visible without sharing prior work
   assert.doesNotMatch(domain.project(rescheduled, asha, true).bookings[0].offers.at(-1).reason, /passed/)
 })
 
-test('Closing an offer after its start never reoffers a past visit', () => {
+test('Closing an offer after last call never reoffers a past visit', () => {
   const state = start()
-  const late = Date.parse('2026-12-19T09:00:01+05:30')
+  const late = Date.parse('2026-12-19T10:30:01+05:30')
   for (const command of [action(state, 'decline'), { type: 'availability', optedIn: false }]) {
     const next = domain.apply(state, asha, command, late)
     const [booking] = next.bookings

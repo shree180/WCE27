@@ -18,7 +18,7 @@ const long=n=>sentence.repeat(5).slice(0,n).trim();
  try{
   const join=async body=>{
    const guest=await fetch(url+'/api/state');
-   return api('register',{password,...body},{...await guest.json(),cookie:guest.headers.get("set-cookie").split(';')[0]});
+   return api('register',{password,terms:true,...body},{...await guest.json(),cookie:guest.headers.get("set-cookie").split(';')[0]});
   };
   const workers=[];
   for(const [i,name] of names.entries())workers.push(await join({role:'worker',name,email:'worker'+i+'.bartholomew@northwind-industries-holdings.example.com',trade:'Plumbing',optedIn:true,experience:i===1?1:i*7,bio:i===1?'':long(500)}));
@@ -85,7 +85,7 @@ const long=n=>sentence.repeat(5).slice(0,n).trim();
   await look(page,'receipt','booking/'+receipt,'.bk-paper');
   await look(page,'history','bookings','.booking-item');
   await look(page,'home','home','.booking-row,.trade-row');
-  await look(worker,'worker-home','home','.job-ticket');
+  await look(worker,'worker-home','home','.finder .offer');
   await look(worker,'invitation','booking/'+invited,'[data-offer]');
   assert.deepEqual(findings,[],findings.join('\n'));
   console.log('PASS Worst-case names, prices, notes and a full history at 320, 390, 820 and 1440 px');

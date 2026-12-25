@@ -45,9 +45,9 @@ test('worker home explains only the open offer and removes the decision after a 
  const visit={...base,area:'Shivaji Nagar',assignedId:null,stage:'REQUESTED',offerId:actor.id,offers};
  const render=booking=>workerView({...state,actor,bookings:[booking]});
  const html=render(visit);
- assert.match(html,/Next visit offer[\s\S]*Leaking tap[\s\S]*Shivaji Nagar[\s\S]*12–2 pm IST[\s\S]*Next among available workers\.[\s\S]*Review offer/);
+ assert.match(html,/You’re invited[\s\S]*Leaking tap[\s\S]*12–2 pm[\s\S]*Shivaji Nagar[\s\S]*Decline[\s\S]*Accept visit/);
  assert.doesNotMatch(html,/Previous round/);
- assert.doesNotMatch(render({...visit,paused:true}),/Next visit offer|Review offer/);
+ assert.doesNotMatch(render({...visit,paused:true}),/You’re invited|Accept visit/);
 });
 test('the next decision takes precedence and a pause always hides the decision',()=>{
  assert.match(home(state),/Ravi updated your quote to ₹700/);
