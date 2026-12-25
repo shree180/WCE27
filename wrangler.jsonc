@@ -14,5 +14,11 @@
   },
   // Creates the database the first time. Never edit or remove this entry: add a new one below it instead.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LocalWorks"] }],
+  // Every branch gets its own preview address and its own empty database, never the live one.
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "WORKSPACE", "class_name": "LocalWorks" }]
+    }
+  },
   "observability": { "enabled": true }
 }
