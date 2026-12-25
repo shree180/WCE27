@@ -24,6 +24,19 @@ Public text assets of at least 1 KiB use gzip when the client advertises support
 
 The public marketplace uses customer invitations and open bids. Earlier automatic rotation and synthetic identities are available to explicit test fixtures only. The normal server provides no reset or identity switching endpoints. A worker who declines an invitation is excluded from that visit round. Rescheduling begins a new round. Selection checks the current window and existing commitments. Losing bidders cannot view the selected job.
 
+### Time and money rules
+
+Each rule is enforced in [domain.mjs](../server/domain.mjs), listed for users in [terms.js](../public/terms.js), and checked in [constraints.test.mjs](../tests/constraints.test.mjs).
+
+- A window takes requests, invitations, bids and acceptances until 30 minutes before it ends, even after it starts.
+- A worker has one job at a time per window. Reporting it done frees the rest of that window. A report made before the window starts frees nothing until the customer confirms. Pausing or sending the work back holds the worker again.
+- The same customer can't book the same repair twice for the same time.
+- A bid's arrival time and length must fit inside the window. A bid can be edited until one is chosen, and the customer can only accept the price they saw.
+- Up to three photos per request, as JPEGs of at most 1280 pixels and 300 KB, with location removed. Only people who can see the job can open them. They can't be removed once a worker has bid, and cancelling deletes them.
+- A worker can leave a job until they report it done, and must give a reason. The next worker can't see the earlier prices or messages.
+- A customer can send reported work back. After approving a quote they can cancel only once the window has ended.
+- Accounts record which version of the terms they accepted. Raising `TERMS` in [shared.mjs](../server/shared.mjs) asks everyone again before they can act.
+
 ## Data and operations
 
 - The server validates actor, booking revision and allowed fields. Actions use idempotency keys. Concurrent bids from the same bidding round are accepted independently. Messages do not invalidate a quoted price. SQLite stores accounts, sessions, command keys, photos and the shared workspace. Clients receive a role-specific view.
@@ -41,7 +54,7 @@ The single SQLite workspace is read as a JSON snapshot. Benchmark realistic job 
 
 ## Verification
 
-- The syntax and local asset checker passed. All 86 Node tests passed, including fresh approvals, role boundaries, a restart with active bids and repeated operations.
+- The syntax and local asset checker passed. All 104 Node tests passed, including fresh approvals, role boundaries, a restart with active bids and repeated operations.
 - The homepage check covered search, the no-match state, all 15 repair links, the example quote, touch targets, reduced motion and layout between 320 and 1920 pixels.
 - An axe scan found no violations on 24 page states at 390 and 1440 px, including every booking stage and the main dialogs.
 - The Playwright walkthrough used a fresh in-memory server and three isolated Chrome contexts. It exercised customer registration on submit, both role logins, profile uploads and consent, search, a direct decline and acceptance, a private message, a revised quote, both completion steps, reloading, history, printing, a rating, two concurrent bids, declining a revision, pausing and resuming, an empty directory, rescheduling and cancellation.

@@ -5,7 +5,7 @@ import { gzip } from 'node:zlib'
 import { promisify } from 'node:util'
 import { extname, isAbsolute, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { actions, bodyLimit, explain, photoRoute, rateLimiter, readContext, readJson, reject, security, sessionCookie } from './shared.mjs'
+import { actions, bodyLimit, explain, jobPhotoRoute, photoRoute, rateLimiter, readContext, readJson, reject, security, sessionCookie } from './shared.mjs'
 import { openFile } from './sqlite.mjs'
 import { openStore } from './store.mjs'
 
@@ -102,7 +102,7 @@ export function createApp({
       if (!path.startsWith('/api/')) return await staticFile(path, req, res)
       const route = path.slice(5)
       limit(req.socket.remoteAddress, route)
-      const photo = photoRoute.exec(route)
+      const photo = photoRoute.exec(route) ?? jobPhotoRoute.exec(route)
       if (!photo && route !== 'state' && !actions.has(route) &&
           !(demoEnabled && ['reset', 'switch'].includes(route))) reject(404, 'No such endpoint.')
       const method = route === 'state' || photo ? 'GET' : 'POST'
@@ -111,7 +111,7 @@ export function createApp({
         req.iterator({ destroyOnReturn: false }), bodyLimit(route)) : undefined
       const context = readContext(name => req.headers[name], cookieName)
       if (photo) {
-        const data = store.photo(context.cookie, photo[1], photo[2])
+        const data = store[route.startsWith('jobs/') ? 'jobPhoto' : 'photo'](context.cookie, photo[1], photo[2])
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': data.length })
         return res.end(data)
       }

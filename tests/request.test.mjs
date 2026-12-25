@@ -81,7 +81,7 @@ test('drafts stay with their actor and task, expired times require reselection a
   records.set(againKey,JSON.stringify({...fields,note:'Only in this new draft'}));
   assert.match(render(tap,repeat),/Only in this new draft/);
   assert.doesNotMatch(render(tap,{...repeat,attemptId:'two'}),/Only in this new draft| checked/);
-  time+=15*60000;
+  time+=2*3600000;
   assert.match(render(),/Kitchen sink/);
   assert.doesNotMatch(render(),/value="12:00"|name="window"[^>]*checked/);
   records.set(key,'{');

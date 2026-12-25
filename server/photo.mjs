@@ -1,16 +1,18 @@
-// Accept only small, self-contained JPEGs produced by the profile cropper.
+// Accept only small, self-contained JPEGs produced by the photo tools in the page.
 // Do not retain EXIF, location, comments, or application-specific metadata.
 const prefix = 'data:image/jpeg;base64,'
 
-function requireImage(valid) {
-  if (!valid) throw Object.assign(new Error('Choose a JPEG up to 300 × 300 pixels and 128 KB.'), { status: 400 })
-}
+export const profileImage = value => readImage(value, 300, 128)
+export const jobImage = value => readImage(value, 1280, 300)
 
-export function profileImage(value) {
+function readImage(value, side, kilobytes) {
+  function requireImage(valid) {
+    if (!valid) throw Object.assign(new Error(`Choose a JPEG up to ${side} × ${side} pixels and ${kilobytes} KB.`), { status: 400 })
+  }
   requireImage(typeof value === 'string' && value.startsWith(prefix))
   const encoded = value.slice(prefix.length)
   const data = Buffer.from(encoded, 'base64')
-  requireImage(data.length <= 128 * 1024 && data.toString('base64') === encoded &&
+  requireImage(data.length <= kilobytes * 1024 && data.toString('base64') === encoded &&
     data[0] === 0xff && data[1] === 0xd8)
   const image = [data.subarray(0, 2)]
   let offset = 2
@@ -40,7 +42,7 @@ export function profileImage(value) {
       const height = data.readUInt16BE(offset + 3)
       const width = data.readUInt16BE(offset + 5)
       const channels = data[offset + 7]
-      requireImage(height && width && height <= 300 && width <= 300 &&
+      requireImage(height && width && height <= side && width <= side &&
         [1, 3].includes(channels) && length === 8 + 3 * channels)
       frame = true
     } else if (marker === 0xdb) {

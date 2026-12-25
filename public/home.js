@@ -1,3 +1,4 @@
+import {leave, rest, throwable} from './deck.js';
 import {calendar, catalogue, serviceURL, trades, windowLabel} from './catalogue.js';
 import {avatar} from './account.js';
 import {icon, repairIcon} from './icons.js';
@@ -86,8 +87,9 @@ const offers = [
 const questions = [
   ['Does the visit cost anything?', 'No. The visit fee is ₹0. You only agree to a repair price when you approve the itemised quote. Arrange payment directly with the worker.'],
   ['What if no one is available?', 'Choose another time or invite bids so workers can respond as they become available. You can also cancel the request from My bookings.'],
-  ['Who can see my job details?', 'Invited workers and eligible bidders see the task, neighbourhood, visit time and public description. Your private note goes to the booked worker only.'],
-  ['What happens after the repair?', 'Your worker marks the job done. Check the repair, confirm completion and save the shared receipt. You can then leave a review.'],
+  ['Who can see my job details?', 'Invited workers and eligible bidders see the task, your photos, neighbourhood, visit time and description. Your private note goes to the booked worker only.'],
+  ['What happens after the repair?', 'Your worker marks the job done. If it isn’t fixed, send it back and say what’s wrong. If it is, confirm completion and save the shared receipt. You can then leave a review.'],
+  ['What if the worker can’t come?', 'They have to say why, and your request comes straight back to you to choose someone else. If the visit window ends and nobody came, you can cancel even after approving a price.'],
   ['What if there’s a problem?', 'Open the booking and choose Pause booking. Use Visit messages to discuss the issue. The person who paused the job can resume it.'],
 ];
 
@@ -237,37 +239,19 @@ export function bindHome(main) {
 /* ---------- workers: a deck you can throw ---------- */
 function deal(deck, act, say) {
   let left = [...offers], took = 0;
-  const rest = i => `translateY(${i * -34}px) scale(${1 - i * .055})`;
   const draw = () => {
     deck.innerHTML = left.length ? left.map((o, i) => `<article class="offer" style="z-index:${9 - i};transform:${rest(i)}"${i ? ' aria-hidden="true"' : ''}><img src="/img/${o.pic}.webp" alt="${o.alt}" loading="lazy" draggable="false"><div><strong>${o.job}</strong><p>${icon('clock', 20)}${o.when}</p><p>${icon('pin', 20)}Shivaji Nagar</p></div><span class="verdict yes" aria-hidden="true">Taking it</span><span class="verdict no" aria-hidden="true">Passing</span></article>`).join('')
       : `<div class="deck-empty">${took ? `${['One visit', 'Two visits', 'Three visits'][took - 1]} on your calendar` : 'You passed on all three. That’s fine too.'}<button type="button" class="btn ink sm" data-deal>Deal them again</button></div>`;
     act.innerHTML = left.length ? '<button type="button" class="btn secondary" data-go="-1">Pass</button><button type="button" class="btn ink" data-go="1">Take it</button>' : '';
-    if (left.length) grab(deck.firstElementChild);
+    if (left.length) { const top = deck.firstElementChild; throwable(top, (way, v) => toss(top, way, v)); }
   };
   const toss = (card, way, speed = 0) => {
     if (card.dataset.gone) return; card.dataset.gone = 1; if (way > 0) took++;
-    $(way > 0 ? '.yes' : '.no', card).style.opacity = 1; const x = card.x.value, focused = act.contains(document.activeElement);
-    const quick = calm.matches; $$('.offer', deck).slice(1).forEach((c, i) => c.animate([{transform: rest(i + 1)}, {transform: rest(i)}], {duration: quick ? 0 : 320, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards'}));
-    card.animate([{transform: `translateX(${x}px) rotate(${x * .05}deg)`}, {transform: `translateX(${way * 620}px) rotate(${way * 22}deg)`}], {duration: quick ? 0 : Math.max(200, 420 - Math.abs(speed) * .08), easing: 'cubic-bezier(.3,.6,.6,1)', fill: 'forwards'}).onfinish = () => {
+    const focused = act.contains(document.activeElement);
+    leave(card, way, speed).then(() => {
       left.shift(); say.textContent = `${way > 0 ? 'Taken' : 'Passed'}. ${left.length ? 'Next: ' + left[0].job : 'No more jobs.'}`; draw();
       if (focused) (left.length ? $(`[data-go="${way}"]`, act) : $('[data-deal]', deck)).focus({preventScroll: true});
-    };
-  };
-  const grab = card => {
-    let x0, base, id = null, trail = [], on;
-    const x = card.x = spring(v => { card.style.transform = `translateX(${v}px) rotate(${v * .05}deg)`; $('.yes', card).style.opacity = Math.min(1, Math.max(0, v / 90)); $('.no', card).style.opacity = Math.min(1, Math.max(0, -v / 90)); }, {damping: .78, response: .34});
-    card.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; x0 = e.clientX; base = x.value; trail = [[e.timeStamp, x0]]; on = false; });
-    card.addEventListener('pointermove', e => {
-      if (e.pointerId !== id) return; if (!on && Math.abs(e.clientX - x0) < 8) return;
-      if (!on) { on = true; x0 = e.clientX; try { card.setPointerCapture(id); } catch {} return; }
-      trail = [...trail, [e.timeStamp, e.clientX]].slice(-6); x.set(base + e.clientX - x0);
     });
-    card.addEventListener('pointerup', e => {
-      if (e.pointerId !== id) return; id = null; if (!on) return;
-      const [a, b] = [trail[0], trail.at(-1)], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, lands = x.value + v * .2;
-      if (Math.abs(lands) > 130) toss(card, Math.sign(lands), v); else x.to(0, {velocity: v});
-    });
-    card.addEventListener('pointercancel', e => { if (e.pointerId === id) { id = null; x.to(0); } });
   };
   act.addEventListener('click', e => { const b = e.target.closest('[data-go]'), top = $('.offer', deck); if (b && top) toss(top, +b.dataset.go); });
   deck.addEventListener('click', e => { if (e.target.closest('[data-deal]')) { left = [...offers]; took = 0; draw(); $('[data-go="1"]', act).focus({preventScroll: true}); } });

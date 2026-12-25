@@ -3,8 +3,17 @@ export const WINDOWS = Object.freeze(['09:00', '12:00', '15:00'])
 export const AREA = 'Shivaji Nagar'
 
 const DAY = 86_400_000
+const MINUTE = 60_000
+// New work can join a window that has started until this long before it ends.
+export const LAST_CALL = 30 * MINUTE
+export const MAX_PHOTOS = 3
 const IST = 330 * 60_000
 const terminal = booking => ['COMPLETED', 'CANCELLED'].includes(booking.stage)
+const closed = (booking, now) => now > booking.endAt - LAST_CALL
+// A job holds its worker for the whole window until they report it done. Finishing early frees the rest of the
+// window. A report made before the window even starts frees nothing until the customer confirms it.
+const holds = booking => !terminal(booking) &&
+  !(booking.stage === 'WORK_REPORTED' && !booking.paused && booking.report.at >= booking.startAt)
 
 function ensure(ok, message, status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status })
@@ -26,12 +35,20 @@ function visit({ date, window }, now) {
   ensure(Number.isFinite(day) && new Date(day).toISOString().slice(0, 10) === date,
     'Choose a valid visit date.')
   const startAt = Date.parse(date + 'T' + window + ':00+05:30')
-  ensure(startAt > now, 'Choose a window that has not started yet.')
+  const endAt = startAt + 120 * MINUTE
+  ensure(!closed({ endAt }, now), 'This window is almost over. Choose a later one.')
   ensure(day <= (Math.floor((now + IST) / DAY) + 30) * DAY, 'Choose a date in the next 30 days.')
-  return { date, window, startAt, endAt: startAt + 2 * 3_600_000 }
+  return { date, window, startAt, endAt }
 }
 
-function profile({ experience, bio, phone, sharePhone = false }) {
+function hours(value) {
+  const chosen = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',').filter(Boolean) : []
+  ensure(chosen.every(slot => WINDOWS.includes(slot)), 'Choose from the listed working hours.')
+  ensure(chosen.length, 'Choose at least one time you can work.')
+  return WINDOWS.filter(slot => chosen.includes(slot))
+}
+
+function profile({ experience, bio, phone, sharePhone = false, windows = WINDOWS }) {
   const years = experience == null || experience === '' ? null :
     typeof experience === 'string' && /^\d+$/.test(experience) ? Number(experience) : experience
   ensure(years === null || (Number.isSafeInteger(years) && years >= 0 && years <= 60),
@@ -40,7 +57,7 @@ function profile({ experience, bio, phone, sharePhone = false }) {
   ensure(!contact || /^\+?\d{7,15}$/.test(contact), 'Enter a phone number with 7 to 15 digits.')
   ensure(typeof sharePhone === 'boolean', 'Choose whether to share your phone number.')
   ensure(!sharePhone || contact, 'Add a number before sharing it.')
-  return { experience: years, bio: text(bio, 'profile', 500, true), phone: contact, sharePhone }
+  return { experience: years, bio: text(bio, 'profile', 500, true), phone: contact, sharePhone, windows: hours(windows) }
 }
 
 export function makeWorker(id, name, trade, optedIn = false, details = {}) {
@@ -49,7 +66,7 @@ export function makeWorker(id, name, trade, optedIn = false, details = {}) {
   id = text(id, 'worker ID', 100)
   name = text(name, 'worker name', 100)
   return {
-    id, name, trade, area: AREA, windows: [...WINDOWS], active: true, optedIn, lastOffer: null,
+    id, name, trade, area: AREA, active: true, optedIn, lastOffer: null,
     ...profile(details), photo: null
   }
 }
@@ -73,14 +90,14 @@ function record(booking, actorId, type, text, at) {
 function available(state, booking, worker) {
   return worker?.active && worker.optedIn && worker.trade === booking.trade &&
     worker.area === booking.area && worker.windows.includes(booking.window) &&
-    !state.bookings.some(other => other.id !== booking.id && !terminal(other) &&
+    !state.bookings.some(other => other.id !== booking.id && holds(other) &&
       (other.assignedId === worker.id || other.offerId === worker.id) &&
       other.startAt < booking.endAt && booking.startAt < other.endAt)
 }
 
 function eligible(state, booking, worker, now) {
-  return !booking.paused && now < booking.startAt && available(state, booking, worker) &&
-    !booking.offers.some(o => o.round === booking.round && o.workerId === worker.id && o.status === 'declined')
+  return !booking.paused && !closed(booking, now) && available(state, booking, worker) &&
+    !booking.offers.some(o => o.round === booking.round && o.workerId === worker.id && ['declined', 'released'].includes(o.status))
 }
 
 function hire(state, booking, workerId, now) {
@@ -113,9 +130,9 @@ function dispatch(state, booking, now) {
   const candidates = pool.filter(w => available(state, booking, w) &&
     !tried.some(o => o.workerId === w.id)).sort(byTurn)
   const [next] = candidates
-  if (!next || booking.startAt <= now) {
+  if (!next || closed(booking, now)) {
     booking.stage = 'UNMATCHED'
-    booking.unmatchedReason = booking.startAt <= now ? 'This visit window has started.'
+    booking.unmatchedReason = closed(booking, now) ? 'This visit window is almost over.'
       : tried.length && tried.every(o => o.status === 'declined') ? 'All available workers declined.'
       : 'No workers are available for this window.'
     record(booking, null, 'unmatched', booking.unmatchedReason, now)
@@ -151,6 +168,9 @@ function request(state, actor, command, now) {
     approvedVersion: null, lastApprovedVersion: null, receipt: null, paused: false
   }
   if (command.mode) booking.mode = command.mode
+  ensure(!state.bookings.some(b => b.customerId === actor.id && !terminal(b) && b.trade === booking.trade &&
+    b.startAt === booking.startAt && b.task.toLowerCase() === booking.task.toLowerCase()),
+  'You already have this repair booked for this time. Open it from My bookings.', 409)
   state.bookings.push(booking)
   record(booking, actor.id, 'request', 'Visit requested.', now)
   match(state, booking, now)
@@ -201,6 +221,19 @@ function estimate(command, defaultScope) {
   return { labour, parts, total, scope }
 }
 
+// When the bidder would arrive and how long they expect to take. Both must fit the window.
+function plan({ arrive, minutes }, booking, now) {
+  if (arrive === undefined && minutes === undefined) return {}
+  ensure(typeof arrive === 'string' && /^\d{2}:[03]0$/.test(arrive), 'Choose when you can arrive.')
+  const at = Date.parse(booking.date + 'T' + arrive + ':00+05:30')
+  ensure(at >= booking.startAt && at <= booking.endAt - LAST_CALL, 'Choose an arrival time inside the visit window.')
+  ensure(at > now, 'That arrival time has passed. Choose a later one.')
+  const length = typeof minutes === 'string' && /^\d+$/.test(minutes) ? Number(minutes) : minutes
+  ensure([30, 60, 90, 120].includes(length), 'Choose how long the repair should take.')
+  ensure(at + length * MINUTE <= booking.endAt, 'This would run past the visit window. Arrive earlier or choose a shorter repair.')
+  return { arrive, minutes: length }
+}
+
 function propose(booking, actor, command, now) {
   const previous = booking.quotes.at(-1)
   const { labour, parts, total, scope } = estimate(command, previous?.scope ?? booking.task)
@@ -240,12 +273,21 @@ function complete(state, booking, actor, command, now) {
   if (command.type === 'done') {
     booking.report = { workerId: actor.id, version: quote.version, at: now }
     booking.stage = 'WORK_REPORTED'
+    delete booking.returned
     record(booking, actor.id, 'done', 'Worker reported the work done.', now)
     return
   }
   const report = booking.report
   ensure(report?.version === quote.version && report.workerId === booking.assignedId,
     'The worker needs to report completion first.', 409)
+  if (command.type === 'reopen') {
+    const reason = text(command.reason, 'problem', 500)
+    delete booking.report
+    booking.stage = 'APPROVED'
+    booking.returned = { reason, at: now }
+    record(booking, actor.id, 'reopen', 'Customer said the repair isn’t finished.', now)
+    return
+  }
   const worker = state.workers.find(w => w.id === report.workerId)
   ensure(worker, 'Worker details are unavailable.', 409)
   booking.receipt = {
@@ -256,6 +298,24 @@ function complete(state, booking, actor, command, now) {
   record(booking, actor.id, 'confirm', 'Customer confirmed completion.', now)
 }
 
+// The worker can't come after all. The request goes back to the customer, and the next worker sees none of
+// the earlier prices or messages.
+function release(state, booking, actor, command, now) {
+  const reason = text(command.reason, 'reason', 300)
+  const issue = booking.paused && openIssue(state, booking)
+  if (issue) issue.resolvedAt = now
+  booking.paused = false
+  const { assignedId: workerId, quotes, messages = [] } = booking
+  ;(booking.released ??= []).push({ workerId, quotes, messages, reason, at: now })
+  booking.offers = booking.offers.filter(o => !(o.workerId === workerId && o.round === booking.round))
+  booking.offers.push({ workerId, round: booking.round, status: 'released', at: now })
+  Object.assign(booking, { assignedId: null, quotes: [], messages: [], approvedVersion: null, lastApprovedVersion: null })
+  delete booking.report
+  delete booking.returned
+  record(booking, actor.id, 'release', 'The worker can’t make this visit.', now)
+  match(state, booking, now)
+}
+
 const cancellable = ['CHOOSING', 'BIDDING', 'REQUESTED', 'UNMATCHED', 'ACCEPTED', 'QUOTED', 'TERMS_DECLINED']
 const pausable = [...cancellable, 'APPROVED', 'WORK_REPORTED']
 const transitions = {
@@ -263,7 +323,10 @@ const transitions = {
   openBids: { role: 'customer', stages: ['CHOOSING'] },
   closeBids: { role: 'customer', stages: ['BIDDING'] },
   bid: { role: 'worker', stages: ['BIDDING'] },
+  editBid: { role: 'worker', stages: ['BIDDING'] },
   withdrawBid: { role: 'worker', stages: ['BIDDING'] },
+  pass: { role: 'worker', stages: ['BIDDING'] },
+  unpass: { role: 'worker', stages: ['BIDDING'] },
   acceptBid: { role: 'customer', stages: ['BIDDING'] },
   withdrawInvite: { role: 'customer', stages: ['REQUESTED'] },
   accept: { role: 'worker', stages: ['REQUESTED'] },
@@ -274,8 +337,10 @@ const transitions = {
   reject: { role: 'customer', stages: ['QUOTED'] },
   done: { role: 'worker', stages: ['APPROVED'] },
   confirm: { role: 'customer', stages: ['WORK_REPORTED'] },
+  reopen: { role: 'customer', stages: ['WORK_REPORTED'] },
+  release: { role: 'worker', stages: ['ACCEPTED', 'QUOTED', 'TERMS_DECLINED', 'APPROVED'] },
   review: { role: 'customer', stages: ['COMPLETED'] },
-  cancel: { role: 'customer', stages: cancellable },
+  cancel: { role: 'customer', stages: [...cancellable, 'APPROVED'] },
   issue: { stages: pausable },
   resume: { stages: pausable }
 }
@@ -286,15 +351,23 @@ function change(state, actor, command, now) {
   const booking = state.bookings.find(b => b.id === id)
   ensure(booking && visible(state, booking, actor, now), 'This booking is unavailable.', 404)
   // Other bids never change the agreed scope or window. A new round invalidates all old bids.
-  const sameRound = type === 'bid' && Number.isSafeInteger(revision) &&
+  const bidding = ['bid', 'editBid', 'withdrawBid', 'pass', 'unpass']
+  const sameRound = bidding.includes(type) && Number.isSafeInteger(revision) &&
     revision >= booking.bidsOpenedRevision && revision < booking.revision
   ensure(booking.revision === revision || sameRound, 'This booking changed. Review the latest details.', 409)
-  ensure(!booking.paused || type === 'resume', 'This booking is paused.', 409)
+  ensure(!booking.paused || ['resume', 'release'].includes(type), 'This booking is paused.', 409)
   const rule = transitions[type]
   ensure(!rule.role || actor.role === rule.role, 'This action belongs to the other person.', 403)
   ensure(rule.stages.includes(booking.stage), 'This action is no longer available.', 409)
-  if (actor.role === 'worker' && !['accept', 'decline', 'bid', 'withdrawBid'].includes(type)) {
+  if (actor.role === 'worker' && !['accept', 'decline', ...bidding].includes(type)) {
     ensure(booking.assignedId === actor.id, 'Only the assigned worker can do that.', 403)
+  }
+  // Passing changes nothing for anyone else, so it neither moves the revision nor enters the timeline.
+  if (type === 'pass' || type === 'unpass') {
+    ensure(!booking.bids.some(b => b.workerId === actor.id), 'Withdraw your bid first.', 409)
+    booking.passed = (booking.passed ?? []).filter(id => id !== actor.id)
+    if (type === 'pass') booking.passed.push(actor.id)
+    return
   }
   booking.revision++
 
@@ -303,9 +376,10 @@ function change(state, actor, command, now) {
       hire(state, booking, command.workerId, now)
       break
     case 'openBids':
-      ensure(now < booking.startAt, 'Choose a future window before opening bids.', 409)
+      ensure(!closed(booking, now), 'This window is almost over. Change the time before opening bids.', 409)
       booking.stage = 'BIDDING'
       booking.bidsOpenedRevision = booking.revision
+      booking.passed = []
       record(booking, actor.id, type, 'Customer invited bids.', now)
       break
     case 'closeBids':
@@ -314,9 +388,20 @@ function change(state, actor, command, now) {
       break
     case 'bid':
       ensure(!booking.bids.some(b => b.workerId === actor.id), 'You already sent a bid.', 409)
-      booking.bids.push({ workerId: actor.id, ...estimate(command, booking.task), at: now })
+      booking.bids.push({ workerId: actor.id, ...estimate(command, booking.task), ...plan(command, booking, now), at: now })
+      booking.passed = (booking.passed ?? []).filter(id => id !== actor.id)
       record(booking, actor.id, type, 'Worker sent an itemised bid.', now)
       break
+    case 'editBid': {
+      const mine = booking.bids.findIndex(b => b.workerId === actor.id)
+      ensure(mine >= 0, 'Your bid has already closed.', 409)
+      const next = { workerId: actor.id, ...estimate(command, booking.task), ...plan(command, booking, now), at: now }
+      const { at, ...before } = booking.bids[mine]
+      ensure(Object.keys({ ...before, ...next }).some(key => key !== 'at' && before[key] !== next[key]), 'Change something before updating your bid.')
+      booking.bids[mine] = next
+      record(booking, actor.id, type, 'Worker updated a bid.', now)
+      break
+    }
     case 'withdrawBid':
       ensure(booking.bids.some(b => b.workerId === actor.id), 'Your bid has already closed.', 409)
       booking.bids = booking.bids.filter(b => b.workerId !== actor.id)
@@ -326,7 +411,10 @@ function change(state, actor, command, now) {
       const bid = booking.bids.find(b => b.workerId === command.workerId)
       const worker = state.workers.find(w => w.id === command.workerId)
       ensure(bid && eligible(state, booking, worker, now), 'This bid is no longer available.', 409)
+      // The customer must be choosing the price they saw, not one edited a moment ago.
+      ensure(command.total === undefined || Number(command.total) === bid.total, 'This bid changed. Review the new price.', 409)
       booking.assignedId = worker.id
+      booking.plan = bid.arrive ? { arrive: bid.arrive, minutes: bid.minutes } : undefined
       record(booking, actor.id, type, 'Customer selected a bid for approval.', now)
       propose(booking, worker, bid, now)
       break
@@ -338,7 +426,7 @@ function change(state, actor, command, now) {
       match(state, booking, now)
       break
     case 'accept':
-      ensure(booking.offerId === actor.id && now < booking.startAt &&
+      ensure(booking.offerId === actor.id && !closed(booking, now) &&
         available(state, booking, currentWorker(state, actor)),
       'This offer is no longer available. Check your current jobs.', 409)
       closeOffer(booking, 'accepted', now)
@@ -373,6 +461,12 @@ function change(state, actor, command, now) {
     case 'confirm':
       complete(state, booking, actor, command, now)
       break
+    case 'reopen':
+      complete(state, booking, actor, command, now)
+      break
+    case 'release':
+      release(state, booking, actor, command, now)
+      break
     case 'review': {
       ensure(booking.receipt && !booking.review, 'You have already reviewed this visit.', 409)
       const score = typeof command.score === 'string' && /^[1-5]$/.test(command.score) ? Number(command.score) : command.score
@@ -382,10 +476,12 @@ function change(state, actor, command, now) {
       break
     }
     case 'cancel':
-      ensure(!booking.lastApprovedVersion && !booking.quotes.some(q => q.approved),
+      // After an approval the worker may have bought parts, so the customer can cancel only when nobody came.
+      ensure(now > booking.endAt || (!booking.lastApprovedVersion && !booking.quotes.some(q => q.approved)),
         'An earlier quote was approved. Report an issue to pause the booking.', 409)
       if (booking.offerId) closeOffer(booking, 'cancelled', now)
       booking.stage = 'CANCELLED'
+      booking.photos = []
       booking.cancelReason = text(command.reason, 'reason', 500, true) || 'Prefer not to say'
       record(booking, actor.id, type, 'Customer cancelled the visit.', now)
       break
@@ -431,6 +527,7 @@ export function apply(state, actor, command, now = Date.now()) {
     messages.push({ role: actor.role, at: now, body: text(command.body, 'message', 500) })
     job.updatedAt = now
   }
+  else if (command.type === 'attach' || command.type === 'detach') photos(next, actor, command, now)
   else if (command.type === 'availability') availability(next, worker, command.optedIn, now)
   else if (command.type === 'profile') {
     ensure(worker, 'Only workers can edit their profile.', 403)
@@ -438,6 +535,25 @@ export function apply(state, actor, command, now = Date.now()) {
   }
   else change(next, actor, command, now)
   return next
+}
+
+// The store checks and keeps the image. This decides who may add or remove one, and when.
+function photos(state, actor, { type, id, photo }, now) {
+  const booking = state.bookings.find(b => b.id === id)
+  ensure(booking && actor.role === 'customer' && booking.customerId === actor.id, 'This booking is unavailable.', 404)
+  const list = booking.photos ??= []
+  if (type === 'attach') {
+    ensure(!['COMPLETED', 'CANCELLED', 'WORK_REPORTED'].includes(booking.stage), 'This repair is finished.', 409)
+    if (list.includes(photo)) return
+    ensure(list.length < MAX_PHOTOS, 'Add up to ' + MAX_PHOTOS + ' photos.', 409)
+    list.push(photo)
+  } else {
+    ensure(list.includes(photo), 'This photo was already removed.', 409)
+    // A price may rest on what the photo showed.
+    ensure(!booking.assignedId && !booking.bids?.length && !terminal(booking), 'A worker has priced this job from its photos, so they stay.', 409)
+    booking.photos = list.filter(item => item !== photo)
+  }
+  booking.updatedAt = now
 }
 
 function currentWorker(state, actor) {
@@ -457,6 +573,8 @@ function visible(state, booking, actor, now) {
 function publicBooking(state, booking, actor, demo, now) {
   const result = structuredClone(booking)
   delete result.bidsOpenedRevision
+  delete result.released
+  delete result.passed
   if (booking.paused) result.canResume = openIssue(state, booking)?.actorId === actor.id
   if (actor.role === 'customer' && ['CHOOSING', 'BIDDING'].includes(booking.stage)) {
     result.eligibleIds = state.workers.filter(w => eligible(state, booking, w, now)).map(w => w.id)
@@ -471,6 +589,9 @@ function publicBooking(state, booking, actor, demo, now) {
       }
     }
   }
+  if (actor.role === 'customer' && booking.stage === 'CHOOSING' && booking.released?.at(-1)?.at === booking.events.at(-1)?.at) {
+    result.leftReason = booking.released.at(-1).reason
+  }
   if (actor.role === 'worker') {
     delete result.cancelReason
     if (!booking.assignedId) {
@@ -478,13 +599,17 @@ function publicBooking(state, booking, actor, demo, now) {
       delete result.customerName
     }
     delete result.customerId
+    if (booking.stage === 'BIDDING') {
+      result.bidCount = booking.bids.length
+      result.passed = (booking.passed ?? []).includes(actor.id)
+    }
     if (result.bids) result.bids = result.bids.filter(bid => bid.workerId === actor.id)
     // The worker's timeline starts with their current invitation. Another bidder's price,
     // identity and activity are never part of it, even after a bid is selected.
     const start = result.events.findLastIndex(e =>
       (e.type === 'offer' && e.actorId === actor.id) || e.type === 'openBids')
     result.events = start < 0 ? [] : result.events.slice(start)
-      .filter(e => !['bid', 'withdrawBid'].includes(e.type) || e.actorId === actor.id)
+      .filter(e => !['bid', 'editBid', 'withdrawBid'].includes(e.type) || e.actorId === actor.id)
   }
   for (const event of result.events) delete event.actorId
   if (!demo || actor.role === 'worker') {

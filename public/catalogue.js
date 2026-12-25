@@ -47,6 +47,10 @@ export function escape(value) {
   return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 }
 export const windowLabel = {'09:00':'9–11 am','12:00':'12–2 pm','15:00':'3–5 pm'};
+// A window takes new work until 30 minutes before it ends. server/domain.mjs decides; this keeps the page in step.
+const LAST_CALL = 90*60000;
+export const slotOpen = (date,slot,now=Date.now())=>now<=Date.parse(date+'T'+slot+':00+05:30')+LAST_CALL;
+export const tooLate = (b,now=Date.now())=>now>b.startAt+LAST_CALL;
 const dateFmt = (opts) => new Intl.DateTimeFormat('en-IN',{timeZone:'UTC',...opts});
 const short = dateFmt({weekday:'short'}), stamp=dateFmt({day:'numeric',month:'short'});
 export function calendar(now=Date.now()){
@@ -54,7 +58,7 @@ export function calendar(now=Date.now()){
   return Array.from({length:8},(_,i)=>{
     const date=new Date(local.getTime()+i*86400000);
     return {value:date.toISOString().slice(0,10), title:i===0?'Today':i===1?'Tomorrow':short.format(date),
-      label:stamp.format(date), windows:Object.keys(windowLabel).filter(slot=>i>0 || Number(slot.slice(0,2))>local.getUTCHours())};
+      label:stamp.format(date), windows:Object.keys(windowLabel).filter(slot=>slotOpen(date.toISOString().slice(0,10),slot,now))};
   }).filter(day=>day.windows.length).slice(0,7);
 }
 export const dateLabel = date=>stamp.format(new Date(date+'T00:00:00Z'));

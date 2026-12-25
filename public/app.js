@@ -3,8 +3,11 @@ import {auth,profile,editProfile} from './account.js';
 import {renderBooking,clearBookingDrafts} from './booking.js';
 import {icon} from './icons.js';
 import {catalogue, trades, resolveRequest,escape as esc} from './catalogue.js';
-import {header, footer, home, resume, bindSearch, historyView, guide, workerView, message} from './views.js';
+import {header, footer, home, resume, bindSearch, historyView, guide, termsView, workerView, message} from './views.js';
 import {leaveHome} from './home.js';
+import {bindDeck, forgetPass} from './deck.js';
+import {bindSchedule} from './schedule.js';
+import {shrink} from './photos.js';
 import {requestView,bindRequest,clearRequestDrafts} from './request.js';
 
 const $=s=>document.querySelector(s);
@@ -19,7 +22,7 @@ function remember(write){
   try{if(write) sessionStorage.setItem(pendingKey,JSON.stringify(write));else sessionStorage.removeItem(pendingKey)}catch{}
 }
 function clearDrafts(){
-  remember(null); clearBookingDrafts();clearRequestDrafts();
+  remember(null); forgetPass(); clearBookingDrafts();clearRequestDrafts();
 }
 $('.skip').onclick=e=>{e.preventDefault();main.focus()};
 document.addEventListener('error',e=>{
@@ -99,7 +102,7 @@ async function mutate(action,body){
   }finally{busy=false}
 }
 
-async function command(cmd){
+async function command(cmd,photos=[]){
   await mutate('command',cmd);
   if(cmd.type==='message'){
     draw(false);
@@ -107,16 +110,26 @@ async function command(cmd){
     if(thread){thread.open=true;thread.querySelector('textarea')?.focus()}
     return;
   }
-  if(cmd.type==='request') return go('booking/'+state.bookings.at(-1).id,true);
+  if(cmd.type==='request'){
+    const {id}=state.bookings.at(-1);
+    // The booking is safe by now, so a photo that fails is reported and can be added again from the booking.
+    let failed=0;
+    for(const photo of photos)try{await mutate('attach',{id,photo})}catch{failed++}
+    go('booking/'+id,true);
+    if(failed)notice(failed===1?'Your request is saved, but a photo didn’t upload. Add it again below.':'Your request is saved, but '+failed+' photos didn’t upload. Add them again below.');
+    return;
+  }
+  if(cmd.type==='pass'||cmd.type==='unpass')return draw(false);
   if(cmd.type==='decline')notice('Offer declined.');
+  if(cmd.type==='release')notice('You left the job. The customer can choose someone else.');
   if(cmd.id&&!state.bookings.some(b=>b.id===cmd.id)) return go('home',true);
   draw();
 }
-async function submitForm(form,cmd) {
+async function submitForm(form,cmd,photos) {
   const button=form.querySelector('[type=submit]');
   if(!state.actor){
     auth(ui,'customer',false,async ()=>{
-      try{await command(cmd)}
+      try{await command(cmd,photos)}
       catch(error){
         if(form.isConnected){modal.close();failure(form,error);$('#header').innerHTML=header(state,'request')}
         else notice(error.message);
@@ -127,7 +140,7 @@ async function submitForm(form,cmd) {
   const original=button.innerHTML;
   button.disabled=true;
   const slow=setTimeout(()=>button.textContent='Saving…',350);
-  try{await command(cmd);return true}catch(e){failure(form,e);return false}
+  try{await command(cmd,photos);return true}catch(e){failure(form,e);return false}
   finally{clearTimeout(slow);button.innerHTML=original;button.disabled=false}
 }
 const ui={go,icon,escape:esc,command,dialog,mutate,notice,failure,modal,
@@ -154,6 +167,8 @@ function draw(focus=true){
     main.innerHTML=historyView(state,filter);
   }else if(page==='guide'){
     main.innerHTML=guide(state);
+  }else if(page==='terms'){
+    main.innerHTML=termsView();
   }else if(target&&!worker){
     const params=history.state?.actor===actorId?history.state:{};
     const options={actorId,custom:target.custom,again:!!params.again,attemptId:params.attemptId,other:params.other};
@@ -161,7 +176,8 @@ function draw(focus=true){
     bindRequest(main,key,submitForm,options);
   }else if(page==='home'){
     main.innerHTML=worker?workerView(state):home(state);
-    if(!worker)bindSearch(main,(trade,other)=>go('request/'+trade+'/custom',false,{actor:actorId,other}));
+    if(worker){bindDeck(main,state,ui);bindSchedule(main,state)}
+    else bindSearch(main,(trade,other)=>go('request/'+trade+'/custom',false,{actor:actorId,other}));
   }else{
     main.innerHTML=message({title:'Page unavailable',text:page==='booking'?'This job may have closed or been assigned.':'Choose another page to continue.',action:'<a class="btn" href="#home">Back to home</a>'});
   }
@@ -172,9 +188,13 @@ function draw(focus=true){
     title.focus({preventScroll:true});
     window.scrollTo({top:0,behavior:'instant'});
   }
+  if(state.actor?.terms===false&&page!=='terms')askTerms();
+}
+function askTerms(){
+  dialog('Our terms have changed',`<p>Read the <a class="text-link" href="#terms" target="_blank">terms</a> before you book or take work again.</p><p class="error" role="alert" hidden></p><div class="dialog-buttons"><button class="btn secondary" data-act="logout">Sign out</button><button class="btn" data-act="accept-terms">Accept terms</button></div>`);
 }
 function interacting(){
-  return document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select');
+  return document.querySelector('dialog[open],.offer[data-held]')||document.activeElement?.matches('input,textarea,select');
 }
 async function refresh(forced=false){
   const ticket=++refreshSeq;
@@ -235,15 +255,22 @@ function dialog(title,body){
   heading.focus({preventScroll:true});
 }
 modal.addEventListener('click',e=>{
-  if(e.target.closest('a'))modal.close();
+  if(e.target.closest('a:not([target])'))modal.close();
   if(e.target!==modal)return;
   const r=modal.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
 });
 
 document.addEventListener('click',async event=>{
-  const el=event.target.closest('button[data-act],button[data-filter],button[data-again]');
+  const el=event.target.closest('button[data-act],button[data-filter],button[data-again],button[data-photo],button[data-remove-photo],button[data-bring-back]');
   if(!el||busy)return;
+  if(el.dataset.photo)return dialog('Photo of the problem',`<img class="photo-full" src="${esc(el.dataset.photo)}" alt="The customer’s photo of the problem">`);
+  const here=state.bookings.find(b=>b.id===(el.dataset.bringBack||route()[1]));
+  if(el.dataset.bringBack)return command({type:'unpass',id:here.id,revision:here.revision}).catch(error=>notice(error.message));
+  if(el.dataset.removePhoto){
+    try{await mutate('attach',{id:here.id,remove:el.dataset.removePhoto});draw(false)}catch(error){notice(error.message)}
+    return;
+  }
   if(el.dataset.again){
     const b=state.bookings.find(b=>b.id===el.dataset.again&&b.stage==='COMPLETED');
     if(!b||state.actor.role!=='customer')return;
@@ -254,7 +281,17 @@ document.addEventListener('click',async event=>{
   try{
 
     switch(el.dataset.act){
-      case 'retry':return start();
+      case 'retry':return document.addEventListener('change',async event=>{
+  // Adding a photo to a request that already exists.
+  const input=event.target.closest('[data-add-photo]');
+  if(!input||busy)return;
+  const [file]=input.files;input.value='';
+  if(!file)return;
+  try{notice('Adding your photo…');await mutate('attach',{id:input.dataset.addPhoto,photo:await shrink(file)});draw(false);notice('Photo added.')}
+  catch(error){notice(error.message)}
+});
+start();
+      case 'accept-terms':await mutate('terms',{accept:true});modal.close();return notice('Thanks. You can carry on.');
       case 'profile':return profile(ui);
       case 'edit-profile':return editProfile(ui);
       case 'close':return modal.close();
@@ -273,5 +310,14 @@ document.addEventListener('click',async event=>{
        <h3>What can others see?</h3><p>Keep private details out of public requests and reviews. Worker phone numbers appear only when shared.</p><a class="text-link" href="#guide">How it works</a>`);
     }
   }catch(error){if(modal.open)modal.close();notice(error.message)}
+});
+document.addEventListener('change',async event=>{
+  // Adding a photo to a request that already exists.
+  const input=event.target.closest('[data-add-photo]');
+  if(!input||busy)return;
+  const [file]=input.files;input.value='';
+  if(!file)return;
+  try{notice('Adding your photo…');await mutate('attach',{id:input.dataset.addPhoto,photo:await shrink(file)});draw(false);notice('Photo added.')}
+  catch(error){notice(error.message)}
 });
 start();

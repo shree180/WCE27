@@ -42,7 +42,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
           assert.ok(await p.getByRole('button',{name:'Invite bids'}).isVisible());
         }
         if(name==='offer'||name==='invitation'){
-          const target=p.locator(name==='offer'?'.job-ticket':'[data-offer]');
+          const target=p.locator(name==='offer'?'.finder':'[data-offer]');
           assert.equal(await target.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 169, 185)');
         }
         const problems=await p.evaluate(()=>[...document.querySelectorAll('main,header,footer,dialog[open],.mk-layout,.bk-paper,.bk-prices,.mk-worker,.rq-fields,.mast,.bk-grid,.bk-actions,.mk-content')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className));
@@ -68,7 +68,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
         await fill(p,'experience',name.startsWith('Ravi')?'9':'6');
         await p.check('input[name=optedIn]');
       }
-      await p.click('#auth [type=submit]');
+      await p.check('input[name=terms]');await p.click('#auth [type=submit]');
       if(!worker)return;
       await wait(p,'#worker-profile');
       await fill(p,'bio','Taps, leaking pipes and kitchen fittings. I bring replacement washers and seals.');
@@ -98,12 +98,12 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
     assert.match(await c.innerText('.mk-description'),/Water drips/);
     await c.locator('.mk-disclosure summary').click();assert.ok(await c.locator('.portrait img').evaluateAll(imgs=>imgs.every(img=>img.naturalWidth===300)));
     await c.locator('.mk-overview').first().click();await click(c.locator('#overlay'),'Hire Asha Rao');await click(c,'Send invitation');await wait(c,'[data-stage=REQUESTED]');
-    await refresh(a,'.job-ticket');await snap(a,'offer');
-    await a.click('.job-ticket a');await wait(a,'[data-action=decline]');await snap(a,'invitation');await click(a,'Decline offer');await wait(a,'.worker-page');
+    await refresh(a,'.finder .offer');await snap(a,'offer');
+    await a.click('.finder .offer a');await wait(a,'[data-action=decline]');await snap(a,'invitation');await click(a,'Decline offer');await wait(a,'.worker-page');
     await refresh(c,'.mk-worker');assert.equal(await c.locator('.mk-worker').count(),1);
     await c.click('.mk-overview');await wait(c,'a[href^="tel:"]');await snap(c,'profile',[390]);
     await click(c.locator('#overlay'),'Hire Ravi Patil');await click(c,'Send invitation');await wait(c,'[data-stage=REQUESTED]');
-    await refresh(r,'.job-ticket');await r.click('.job-ticket a');await click(r,'Accept visit');await wait(r,'.bk-quote');
+    await refresh(r,'.finder .offer');await click(r,'Accept visit');await click(r.locator('#overlay'),'Accept visit');await wait(r,'.bk-quote');
     await r.click('.bk-messages summary');await fill(r,'body','I will bring a new washer.');await click(r,'Send message');await wait(r,'.bk-messages li');
     await refresh(c,'[data-stage=ACCEPTED]');await c.click('.bk-messages summary');assert.match(await c.innerText('.bk-messages li'),/bring a new washer/);
     await fill(r,'scope','Replace tap washer');await fill(r,'labour','500');await fill(r,'parts','150');await click(r,'Send quote');
@@ -119,7 +119,7 @@ const out=process.env.LOCALWORKS_SCREENSHOT_PATH||'docs/screens';fs.mkdirSync(ou
     await click(c,'Book again');await c.locator('.rq-days label').nth(1).click();await c.locator('#times label').first().click();await click(c,'Find workers');await wait(c,'.mk-worker');await snap(c,'returning',[390,1440]);
     await click(c,'Invite bids');await click(c,'Open for bids');await wait(c,'.mk-empty');
     for(const p of [a,r]){
-      await p.goto(url+'#home');await refresh(p,'.worker-page .booking-row');await p.locator('.booking-row').first().click();await wait(p,'#bid-form');
+      await p.goto(url+'#home');await refresh(p,'.finder .offer');await click(p,'Place a bid');await wait(p,'#bid-form');
       await fill(p,'labour',p===a?'450':'500');await fill(p,'parts','150');if(p===a)await snap(p,'bid-form',[390]);
     }
     await Promise.all([a,r].map(async p=>{await click(p,'Send bid');await wait(p,'.bid-lines')}));
